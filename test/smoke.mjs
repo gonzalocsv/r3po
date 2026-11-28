@@ -26,6 +26,8 @@ write('app/services/drafts.py', `from openai import OpenAI\n\nclient = OpenAI(ap
 write('app/services/notify.py', `import os\nfrom sendgrid import SendGridAPIClient\n\ndef send_reply(to_email, text):\n    SendGridAPIClient(os.environ["SENDGRID_API_KEY"]).send({"to": to_email, "text": text})\n`);
 write('web/index.html', '<!doctype html><title>Helpdesk</title><div id="app"></div><button id="draft-btn">Draft reply</button><script src="app.js"></script>\n');
 write('web/app.js', "const id = 1;\nasync function load() {\n  const res = await fetch('/tickets/' + id);\n  document.getElementById('app').textContent = (await res.json()).body;\n}\nasync function makeDraft() {\n  await fetch(`/tickets/${id}/draft`, { method: 'POST' });\n}\ndocument.getElementById('draft-btn').addEventListener('click', makeDraft);\nload();\n");
+write('.claude/worktrees/copy/app/ghost.py', 'def ghost():\n    return "worktree copy"\n');
+write('.agents/worktrees/copy/web/ghost.html', '<button id="ghost">Ghost</button>\n');
 
 let step = 0; const ok = (msg) => console.log(`  ok ${++step}  ${msg}`);
 
@@ -39,6 +41,7 @@ assert.ok(scan.signals.secretLiteral.length >= 1, 'hardcoded key should be detec
 assert.ok(!JSON.stringify(scan).includes(fakeKey), 'the secret value must never be written to the scan');
 assert.ok(scan.signalCounts.pii >= 3 && scan.signalCounts.tenancy >= 1 && scan.signalCounts.ai >= 2);
 assert.ok(scan.files.find((f) => f.path === 'app/main.py').routes.length === 2, 'FastAPI routes should be detected');
+assert.ok(!scan.files.some((f) => f.path.startsWith('.claude/worktrees/') || f.path.startsWith('.agents/worktrees/')), 'agent worktrees are extra checkouts and must not be scanned');
 assert.ok(scan.env.some((e) => e.name === 'JWT_SECRET'));
 ok('scan detects stack, routes, env vars, PII, tenancy, AI and a hardcoded key without storing it');
 

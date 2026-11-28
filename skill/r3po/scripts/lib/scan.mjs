@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { IGNORE_DIRS, LANGS, CODE_LANGS, PACKAGES, FILE_TECH, LOCKFILES, SIGNALS, AI_COAUTHOR } from './catalog.mjs';
+import { ignoredDir, LANGS, CODE_LANGS, PACKAGES, FILE_TECH, LOCKFILES, SIGNALS, AI_COAUTHOR } from './catalog.mjs';
 import { actionsOf, importedNames, tablesOf, buildReferences } from './trace.mjs';
 
 const MAX_FILE_BYTES = 400_000;
@@ -23,7 +23,7 @@ function walk(root) {
     for (const e of entries) {
       const r = rel ? rel + '/' + e.name : e.name;
       if (e.isSymbolicLink()) continue;
-      if (e.isDirectory()) { if (!IGNORE_DIRS.has(e.name)) stack.push(r); }
+      if (e.isDirectory()) { if (!ignoredDir(rel.slice(rel.lastIndexOf('/') + 1), e.name)) stack.push(r); }
       else if (e.isFile()) out.push(r);
     }
   }

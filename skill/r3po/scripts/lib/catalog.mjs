@@ -55,6 +55,13 @@ export const IGNORE_DIRS = new Set([
   '.r3po', '.terraform', 'bower_components', '.expo', '.dart_tool', 'site-packages', '.tox', 'tmp', '.contentlayer',
 ]);
 
+// Agent tools keep full checkouts in hidden folders: .claude/worktrees, .agents/worktrees.
+// A folder named worktrees anywhere else can be real source, so only the hidden ones are skipped.
+export function ignoredDir(parent, name) {
+  if (IGNORE_DIRS.has(name)) return true;
+  return name === 'worktrees' && parent.startsWith('.');
+}
+
 export const LANGS = {
   ts: 'TypeScript', tsx: 'TypeScript', mts: 'TypeScript', cts: 'TypeScript',
   js: 'JavaScript', jsx: 'JavaScript', mjs: 'JavaScript', cjs: 'JavaScript',
