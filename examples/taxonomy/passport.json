@@ -1,0 +1,4730 @@
+{
+  "r3po": "0.1",
+  "repo": {
+    "name": "taxonomy",
+    "url": "https://github.com/shadcn-ui/taxonomy",
+    "commit": "298a885",
+    "generatedAt": "2026-11-28",
+    "generatedBy": "r3po 0.1",
+    "oneLiner": "Example SaaS blog app on Next.js 13: marketing site, docs, a post editor, GitHub and email sign-in, Stripe subscriptions.",
+    "purpose": "Taxonomy is an open source reference app that shows how a full product fits together on the Next.js 13 App Router. Signed-in users write posts in a rich editor and can upgrade to a paid plan. The repo also ships its own marketing pages, blog and documentation, written in MDX.",
+    "audience": "Developers who want a working example to learn from. The upstream project is archived.",
+    "status": "prototype",
+    "highlights": [
+      "One Next.js app holds everything: the marketing site, the docs, the dashboard and the API.",
+      "All state lives in one MySQL database, reached through a single Prisma client in lib/db.ts.",
+      "Sign-in is NextAuth with GitHub or an email link. There are no passwords.",
+      "Every API route checks the session itself. There is no shared guard in front of the API.",
+      "Data is scoped per user, not per team, and the upstream project is archived."
+    ],
+    "stats": {
+      "files": 135,
+      "loc": 7304,
+      "languages": [
+        {
+          "name": "TypeScript",
+          "loc": 6656,
+          "share": 0.911
+        },
+        {
+          "name": "JavaScript",
+          "loc": 348,
+          "share": 0.048
+        },
+        {
+          "name": "CSS",
+          "loc": 144,
+          "share": 0.02
+        },
+        {
+          "name": "SQL",
+          "loc": 85,
+          "share": 0.012
+        },
+        {
+          "name": "Prisma",
+          "loc": 71,
+          "share": 0.01
+        }
+      ],
+      "commits": null,
+      "contributors": null,
+      "aiCommitShare": null,
+      "lastCommit": "2026-04-20"
+    },
+    "_hints": {
+      "description": null,
+      "readme": "> [!NOTE]\n> This project has been officially archived and will no longer receive updates. See the [Templates](https://vercel.com/templates/next.js) directory for Next.js starters.\n> \n> I started this project when the Next.js App Router was in public preview. Because the framework has since stabilized and undergone significant architectural changes, the code in this repository:\n> - Does not reflect current best practices.\n> - May contain deprecated APIs or patterns.\n> - Is not recommended for use in production environments.\n# Taxonomy\nAn open source application built using the new router, server components and everything new in Next.js 13.\n## About this project\nThis project as an experiment to see how a modern app (with features like authentication, subscriptions, API routes, static pages for docs ...etc) would work in Next.js 13 and server components. \n## Features\n- New `/app` dir,\n- Routing, Layouts, Nested Layouts and Layout Groups",
+      "status": "Set status to prototype, internal or production. Use \"unknown\" only if nothing in the repo tells you."
+    }
+  },
+  "stack": [
+    {
+      "name": "Vercel Analytics",
+      "category": "analytics",
+      "version": "1.0.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "NextAuth.js",
+      "category": "auth",
+      "version": "4.22.1",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Nodemailer (SMTP)",
+      "category": "email",
+      "version": "6.9.1",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Postmark",
+      "category": "email",
+      "version": "3.0.15",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Next.js",
+      "category": "framework",
+      "version": "13.3.2-canary.13",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "JavaScript",
+      "category": "language",
+      "evidence": []
+    },
+    {
+      "name": "Node.js",
+      "category": "language",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "TypeScript",
+      "category": "language",
+      "version": "4.7.4",
+      "evidence": [
+        "package.json",
+        "tsconfig.json"
+      ]
+    },
+    {
+      "name": "Prisma",
+      "category": "orm",
+      "version": "4.13.0",
+      "evidence": [
+        "package.json",
+        "prisma/schema.prisma"
+      ]
+    },
+    {
+      "name": "Stripe",
+      "category": "payments",
+      "version": "11.18.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Tailwind CSS",
+      "category": "styling",
+      "version": "3.3.1",
+      "evidence": [
+        "package.json",
+        "tailwind.config.js"
+      ]
+    },
+    {
+      "name": "Contentlayer",
+      "category": "tooling",
+      "version": "0.3.1",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "ESLint",
+      "category": "tooling",
+      "version": "8.39.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Husky",
+      "category": "tooling",
+      "version": "8.0.3",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "pnpm",
+      "category": "tooling",
+      "evidence": [
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "name": "Prettier",
+      "category": "tooling",
+      "version": "2.8.8",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "T3 Env",
+      "category": "tooling",
+      "version": "0.2.2",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Zod",
+      "category": "tooling",
+      "version": "3.21.4",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Lucide icons",
+      "category": "ui",
+      "version": "0.92.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Radix UI",
+      "category": "ui",
+      "version": "1.0.3",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "React",
+      "category": "ui",
+      "version": "18.2.0",
+      "evidence": [
+        "package.json"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "exp-components-ui",
+      "name": "UI primitives",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "The design system: buttons, dialogs, inputs, toasts and other building blocks built on Radix UI and Tailwind. Every screen is assembled from these.",
+      "paths": [
+        "components/ui/"
+      ],
+      "loc": 2523,
+      "fileCount": 37,
+      "files": [
+        {
+          "path": "components/ui/button.tsx",
+          "loc": 46,
+          "symbols": [
+            {
+              "name": "ButtonProps",
+              "kind": "type",
+              "line": 34,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/post-create-button.tsx",
+                  "line": 11
+                }
+              ]
+            },
+            {
+              "name": "buttonVariants",
+              "kind": "const",
+              "line": 6,
+              "uses": 16,
+              "usedIn": [
+                {
+                  "path": "app/(auth)/login/page.tsx",
+                  "line": 20
+                },
+                {
+                  "path": "app/(auth)/register/page.tsx",
+                  "line": 19
+                },
+                {
+                  "path": "app/(docs)/guides/[...slug]/page.tsx",
+                  "line": 103
+                },
+                {
+                  "path": "app/(editor)/editor/[postId]/not-found.tsx",
+                  "line": 14
+                },
+                {
+                  "path": "app/(marketing)/blog/[...slug]/page.tsx",
+                  "line": 102
+                },
+                {
+                  "path": "app/(marketing)/layout.tsx",
+                  "line": 25
+                }
+              ]
+            },
+            {
+              "name": "Button",
+              "kind": "component",
+              "line": 38,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/mode-toggle.tsx",
+                  "line": 21
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/ui/use-toast.ts",
+          "loc": 159,
+          "symbols": [
+            {
+              "name": "reducer",
+              "kind": "const",
+              "line": 72
+            },
+            {
+              "name": "toast",
+              "kind": "function",
+              "line": 140,
+              "uses": 8,
+              "usedIn": [
+                {
+                  "path": "components/billing-form.tsx",
+                  "line": 40
+                },
+                {
+                  "path": "components/editor.tsx",
+                  "line": 105
+                },
+                {
+                  "path": "components/post-create-button.tsx",
+                  "line": 38
+                },
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 34
+                },
+                {
+                  "path": "components/search.tsx",
+                  "line": 15
+                },
+                {
+                  "path": "components/ui/toaster.tsx",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "name": "useToast",
+              "kind": "function",
+              "line": 169,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/ui/toaster.tsx",
+                  "line": 14
+                }
+              ]
+            },
+            {
+              "name": "genId",
+              "kind": "function",
+              "line": 25
+            },
+            {
+              "name": "addToRemoveQueue",
+              "kind": "const",
+              "line": 56
+            },
+            {
+              "name": "dispatch",
+              "kind": "function",
+              "line": 131
+            }
+          ]
+        },
+        {
+          "path": "components/ui/dropdown-menu.tsx",
+          "loc": 182,
+          "symbols": [
+            {
+              "name": "DropdownMenuContent",
+              "kind": "component",
+              "line": 59,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "components/mode-toggle.tsx",
+                  "line": 9
+                },
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 20
+                },
+                {
+                  "path": "components/user-account-nav.tsx",
+                  "line": 9
+                }
+              ]
+            },
+            {
+              "name": "DropdownMenuItem",
+              "kind": "component",
+              "line": 77,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "components/mode-toggle.tsx",
+                  "line": 10
+                },
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 21
+                },
+                {
+                  "path": "components/user-account-nav.tsx",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "name": "DropdownMenuSeparator",
+              "kind": "component",
+              "line": 159,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 22
+                },
+                {
+                  "path": "components/user-account-nav.tsx",
+                  "line": 11
+                }
+              ]
+            },
+            {
+              "name": "DropdownMenuSubTrigger",
+              "kind": "component",
+              "line": 21
+            },
+            {
+              "name": "DropdownMenuSubContent",
+              "kind": "component",
+              "line": 43
+            },
+            {
+              "name": "DropdownMenuCheckboxItem",
+              "kind": "component",
+              "line": 95
+            },
+            {
+              "name": "DropdownMenuRadioItem",
+              "kind": "component",
+              "line": 119
+            },
+            {
+              "name": "DropdownMenuLabel",
+              "kind": "component",
+              "line": 141
+            }
+          ]
+        },
+        {
+          "path": "components/ui/card.tsx",
+          "loc": 71,
+          "symbols": [
+            {
+              "name": "Card",
+              "kind": "component",
+              "line": 5,
+              "uses": 4,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/billing/page.tsx",
+                  "line": 9
+                },
+                {
+                  "path": "components/billing-form.tsx",
+                  "line": 9
+                },
+                {
+                  "path": "components/card-skeleton.tsx",
+                  "line": 6
+                },
+                {
+                  "path": "components/user-name-form.tsx",
+                  "line": 14
+                }
+              ]
+            },
+            {
+              "name": "CardHeader",
+              "kind": "component",
+              "line": 20,
+              "uses": 4,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/billing/page.tsx",
+                  "line": 12
+                },
+                {
+                  "path": "components/billing-form.tsx",
+                  "line": 13
+                },
+                {
+                  "path": "components/card-skeleton.tsx",
+                  "line": 7
+                },
+                {
+                  "path": "components/user-name-form.tsx",
+                  "line": 18
+                }
+              ]
+            },
+            {
+              "name": "CardContent",
+              "kind": "component",
+              "line": 59,
+              "uses": 4,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/billing/page.tsx",
+                  "line": 10
+                },
+                {
+                  "path": "components/billing-form.tsx",
+                  "line": 10
+                },
+                {
+                  "path": "components/card-skeleton.tsx",
+                  "line": 11
+                },
+                {
+                  "path": "components/user-name-form.tsx",
+                  "line": 15
+                }
+              ]
+            },
+            {
+              "name": "CardTitle",
+              "kind": "component",
+              "line": 32,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/billing/page.tsx",
+                  "line": 13
+                },
+                {
+                  "path": "components/billing-form.tsx",
+                  "line": 14
+                },
+                {
+                  "path": "components/user-name-form.tsx",
+                  "line": 19
+                }
+              ]
+            },
+            {
+              "name": "CardDescription",
+              "kind": "component",
+              "line": 47,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/billing/page.tsx",
+                  "line": 11
+                },
+                {
+                  "path": "components/billing-form.tsx",
+                  "line": 11
+                },
+                {
+                  "path": "components/user-name-form.tsx",
+                  "line": 16
+                }
+              ]
+            },
+            {
+              "name": "CardFooter",
+              "kind": "component",
+              "line": 67,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "components/billing-form.tsx",
+                  "line": 12
+                },
+                {
+                  "path": "components/card-skeleton.tsx",
+                  "line": 12
+                },
+                {
+                  "path": "components/user-name-form.tsx",
+                  "line": 17
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/ui/menubar.tsx",
+          "loc": 217,
+          "symbols": [
+            {
+              "name": "Menubar",
+              "kind": "component",
+              "line": 19
+            },
+            {
+              "name": "MenubarTrigger",
+              "kind": "component",
+              "line": 34
+            },
+            {
+              "name": "MenubarSubTrigger",
+              "kind": "component",
+              "line": 49
+            },
+            {
+              "name": "MenubarSubContent",
+              "kind": "component",
+              "line": 70
+            },
+            {
+              "name": "MenubarContent",
+              "kind": "component",
+              "line": 85
+            },
+            {
+              "name": "MenubarItem",
+              "kind": "component",
+              "line": 110
+            },
+            {
+              "name": "MenubarCheckboxItem",
+              "kind": "component",
+              "line": 128
+            },
+            {
+              "name": "MenubarRadioItem",
+              "kind": "component",
+              "line": 151
+            }
+          ]
+        },
+        {
+          "path": "components/ui/sheet.tsx",
+          "loc": 214,
+          "symbols": [
+            {
+              "name": "DialogContentProps",
+              "kind": "type",
+              "line": 145
+            },
+            {
+              "name": "portalVariants",
+              "kind": "const",
+              "line": 14
+            },
+            {
+              "name": "SheetPortal",
+              "kind": "const",
+              "line": 30
+            },
+            {
+              "name": "SheetOverlay",
+              "kind": "component",
+              "line": 42
+            },
+            {
+              "name": "sheetVariants",
+              "kind": "const",
+              "line": 57
+            },
+            {
+              "name": "SheetContent",
+              "kind": "component",
+              "line": 149
+            },
+            {
+              "name": "SheetHeader",
+              "kind": "const",
+              "line": 170
+            },
+            {
+              "name": "SheetFooter",
+              "kind": "const",
+              "line": 184
+            }
+          ]
+        },
+        {
+          "path": "components/ui/context-menu.tsx",
+          "loc": 182,
+          "symbols": [
+            {
+              "name": "ContextMenuSubTrigger",
+              "kind": "component",
+              "line": 21
+            },
+            {
+              "name": "ContextMenuSubContent",
+              "kind": "component",
+              "line": 42
+            },
+            {
+              "name": "ContextMenuContent",
+              "kind": "component",
+              "line": 57
+            },
+            {
+              "name": "ContextMenuItem",
+              "kind": "component",
+              "line": 74
+            },
+            {
+              "name": "ContextMenuCheckboxItem",
+              "kind": "component",
+              "line": 92
+            },
+            {
+              "name": "ContextMenuRadioItem",
+              "kind": "component",
+              "line": 116
+            },
+            {
+              "name": "ContextMenuLabel",
+              "kind": "component",
+              "line": 138
+            },
+            {
+              "name": "ContextMenuSeparator",
+              "kind": "component",
+              "line": 156
+            }
+          ]
+        },
+        {
+          "path": "components/ui/toast.tsx",
+          "loc": 115,
+          "symbols": [
+            {
+              "name": "Toast",
+              "kind": "component",
+              "line": 41,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "components/ui/toaster.tsx",
+                  "line": 4
+                },
+                {
+                  "path": "components/ui/use-toast.ts",
+                  "line": 138
+                }
+              ]
+            },
+            {
+              "name": "ToastViewport",
+              "kind": "component",
+              "line": 10,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/ui/toaster.tsx",
+                  "line": 9
+                }
+              ]
+            },
+            {
+              "name": "ToastClose",
+              "kind": "component",
+              "line": 71,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/ui/toaster.tsx",
+                  "line": 5
+                }
+              ]
+            },
+            {
+              "name": "ToastTitle",
+              "kind": "component",
+              "line": 89,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/ui/toaster.tsx",
+                  "line": 8
+                }
+              ]
+            },
+            {
+              "name": "ToastDescription",
+              "kind": "component",
+              "line": 101,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/ui/toaster.tsx",
+                  "line": 6
+                }
+              ]
+            },
+            {
+              "name": "toastVariants",
+              "kind": "const",
+              "line": 25
+            },
+            {
+              "name": "ToastAction",
+              "kind": "component",
+              "line": 56
+            }
+          ]
+        },
+        {
+          "path": "components/ui/alert-dialog.tsx",
+          "loc": 136,
+          "symbols": [
+            {
+              "name": "AlertDialogContent",
+              "kind": "component",
+              "line": 41,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 12
+                }
+              ]
+            },
+            {
+              "name": "AlertDialogHeader",
+              "kind": "const",
+              "line": 59,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 15
+                }
+              ]
+            },
+            {
+              "name": "AlertDialogFooter",
+              "kind": "const",
+              "line": 73,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 14
+                }
+              ]
+            },
+            {
+              "name": "AlertDialogTitle",
+              "kind": "component",
+              "line": 87,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 16
+                }
+              ]
+            },
+            {
+              "name": "AlertDialogDescription",
+              "kind": "component",
+              "line": 99,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 13
+                }
+              ]
+            },
+            {
+              "name": "AlertDialogAction",
+              "kind": "component",
+              "line": 112,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "name": "AlertDialogCancel",
+              "kind": "component",
+              "line": 124,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/post-operations.tsx",
+                  "line": 11
+                }
+              ]
+            },
+            {
+              "name": "AlertDialogPortal",
+              "kind": "const",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "path": "components/ui/dialog.tsx",
+          "loc": 116,
+          "symbols": [
+            {
+              "name": "DialogContent",
+              "kind": "component",
+              "line": 41,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/ui/command.tsx",
+                  "line": 31
+                }
+              ]
+            },
+            {
+              "name": "DialogPortal",
+              "kind": "const",
+              "line": 13
+            },
+            {
+              "name": "DialogOverlay",
+              "kind": "component",
+              "line": 26
+            },
+            {
+              "name": "DialogHeader",
+              "kind": "const",
+              "line": 65
+            },
+            {
+              "name": "DialogFooter",
+              "kind": "const",
+              "line": 79
+            },
+            {
+              "name": "DialogTitle",
+              "kind": "component",
+              "line": 93
+            },
+            {
+              "name": "DialogDescription",
+              "kind": "component",
+              "line": 108
+            }
+          ]
+        },
+        {
+          "path": "components/ui/command.tsx",
+          "loc": 137,
+          "symbols": [
+            {
+              "name": "Command",
+              "kind": "component",
+              "line": 11
+            },
+            {
+              "name": "CommandDialog",
+              "kind": "component",
+              "line": 28
+            },
+            {
+              "name": "CommandInput",
+              "kind": "component",
+              "line": 40
+            },
+            {
+              "name": "CommandList",
+              "kind": "component",
+              "line": 59
+            },
+            {
+              "name": "CommandEmpty",
+              "kind": "component",
+              "line": 72
+            },
+            {
+              "name": "CommandGroup",
+              "kind": "component",
+              "line": 85
+            },
+            {
+              "name": "CommandSeparator",
+              "kind": "component",
+              "line": 101
+            },
+            {
+              "name": "CommandItem",
+              "kind": "component",
+              "line": 113
+            }
+          ]
+        },
+        {
+          "path": "components/ui/navigation-menu.tsx",
+          "loc": 117,
+          "symbols": [
+            {
+              "name": "NavigationMenu",
+              "kind": "component",
+              "line": 8
+            },
+            {
+              "name": "NavigationMenuList",
+              "kind": "component",
+              "line": 26
+            },
+            {
+              "name": "navigationMenuTriggerStyle",
+              "kind": "const",
+              "line": 43
+            },
+            {
+              "name": "NavigationMenuTrigger",
+              "kind": "component",
+              "line": 47
+            },
+            {
+              "name": "NavigationMenuContent",
+              "kind": "component",
+              "line": 65
+            },
+            {
+              "name": "NavigationMenuViewport",
+              "kind": "component",
+              "line": 82
+            },
+            {
+              "name": "NavigationMenuIndicator",
+              "kind": "component",
+              "line": 100
+            }
+          ]
+        },
+        {
+          "path": "components/ui/input.tsx",
+          "loc": 21,
+          "symbols": [
+            {
+              "name": "InputProps",
+              "kind": "type",
+              "line": 5
+            },
+            {
+              "name": "Input",
+              "kind": "component",
+              "line": 8,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "components/search.tsx",
+                  "line": 27
+                },
+                {
+                  "path": "components/user-auth-form.tsx",
+                  "line": 67
+                },
+                {
+                  "path": "components/user-name-form.tsx",
+                  "line": 95
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/ui/select.tsx",
+          "loc": 108,
+          "symbols": [
+            {
+              "name": "SelectTrigger",
+              "kind": "component",
+              "line": 15
+            },
+            {
+              "name": "SelectContent",
+              "kind": "component",
+              "line": 35
+            },
+            {
+              "name": "SelectLabel",
+              "kind": "component",
+              "line": 64
+            },
+            {
+              "name": "SelectItem",
+              "kind": "component",
+              "line": 76
+            },
+            {
+              "name": "SelectSeparator",
+              "kind": "component",
+              "line": 99
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Provides the buttons, inputs, dialogs, menus and toasts used on every screen",
+        "Wraps Radix UI primitives in Tailwind styles",
+        "Holds no data and makes no network calls"
+      ],
+      "routes": [],
+      "tables": [],
+      "actions": [],
+      "tags": [],
+      "data": [],
+      "_hints": {
+        "signals": {},
+        "packages": [
+          "lucide-react",
+          "react",
+          "@radix-ui/react-dialog"
+        ]
+      }
+    },
+    {
+      "id": "exp-components",
+      "name": "App components",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "Product-specific components: the post editor, navigation, sign-in form, billing form, post list and MDX renderers. Several call the API directly from the browser.",
+      "paths": [
+        "components/"
+      ],
+      "loc": 1678,
+      "fileCount": 30,
+      "files": [
+        {
+          "path": "components/icons.tsx",
+          "loc": 70,
+          "symbols": [
+            {
+              "name": "Icon",
+              "kind": "type",
+              "line": 29,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "components/empty-placeholder.tsx",
+                  "line": 33
+                },
+                {
+                  "path": "components/nav.tsx",
+                  "line": 24
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/mdx-components.tsx",
+          "loc": 162,
+          "symbols": [
+            {
+              "name": "Mdx",
+              "kind": "component",
+              "line": 159,
+              "uses": 4,
+              "usedIn": [
+                {
+                  "path": "app/(docs)/docs/[[...slug]]/page.tsx",
+                  "line": 96
+                },
+                {
+                  "path": "app/(docs)/guides/[...slug]/page.tsx",
+                  "line": 98
+                },
+                {
+                  "path": "app/(marketing)/[...slug]/page.tsx",
+                  "line": 96
+                },
+                {
+                  "path": "app/(marketing)/blog/[...slug]/page.tsx",
+                  "line": 159
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/header.tsx",
+          "loc": 20,
+          "symbols": [
+            {
+              "name": "DashboardHeader",
+              "kind": "component",
+              "line": 7,
+              "uses": 6,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/billing/loading.tsx",
+                  "line": 8
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/billing/page.tsx",
+                  "line": 45
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/loading.tsx",
+                  "line": 9
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/page.tsx",
+                  "line": 40
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/settings/loading.tsx",
+                  "line": 9
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/settings/page.tsx",
+                  "line": 23
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/shell.tsx",
+          "loc": 14,
+          "symbols": [
+            {
+              "name": "DashboardShell",
+              "kind": "component",
+              "line": 7,
+              "uses": 6,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/billing/loading.tsx",
+                  "line": 7
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/billing/page.tsx",
+                  "line": 44
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/loading.tsx",
+                  "line": 8
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/page.tsx",
+                  "line": 39
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/settings/loading.tsx",
+                  "line": 8
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/settings/page.tsx",
+                  "line": 22
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/editor.tsx",
+          "loc": 149,
+          "symbols": [
+            {
+              "name": "Editor",
+              "kind": "component",
+              "line": 26,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/(editor)/editor/[postId]/page.tsx",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "name": "onSubmit",
+              "kind": "function",
+              "line": 86
+            }
+          ]
+        },
+        {
+          "path": "components/user-auth-form.tsx",
+          "loc": 108,
+          "symbols": [
+            {
+              "name": "UserAuthForm",
+              "kind": "component",
+              "line": 22,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "app/(auth)/login/page.tsx",
+                  "line": 39
+                },
+                {
+                  "path": "app/(auth)/register/page.tsx",
+                  "line": 37
+                }
+              ]
+            },
+            {
+              "name": "onSubmit",
+              "kind": "function",
+              "line": 34
+            }
+          ]
+        },
+        {
+          "path": "components/toc.tsx",
+          "loc": 99,
+          "symbols": [
+            {
+              "name": "DashboardTableOfContents",
+              "kind": "component",
+              "line": 13,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "app/(docs)/docs/[[...slug]]/page.tsx",
+                  "line": 102
+                },
+                {
+                  "path": "app/(docs)/guides/[...slug]/page.tsx",
+                  "line": 112
+                }
+              ]
+            },
+            {
+              "name": "useActiveItem",
+              "kind": "function",
+              "line": 40
+            },
+            {
+              "name": "Tree",
+              "kind": "component",
+              "line": 89
+            }
+          ]
+        },
+        {
+          "path": "components/main-nav.tsx",
+          "loc": 56,
+          "symbols": [
+            {
+              "name": "MainNav",
+              "kind": "component",
+              "line": 18,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/layout.tsx",
+                  "line": 27
+                },
+                {
+                  "path": "app/(docs)/layout.tsx",
+                  "line": 20
+                },
+                {
+                  "path": "app/(marketing)/layout.tsx",
+                  "line": 20
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/site-footer.tsx",
+          "loc": 56,
+          "symbols": [
+            {
+              "name": "SiteFooter",
+              "kind": "component",
+              "line": 8,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/layout.tsx",
+                  "line": 45
+                },
+                {
+                  "path": "app/(docs)/layout.tsx",
+                  "line": 41
+                },
+                {
+                  "path": "app/(marketing)/layout.tsx",
+                  "line": 35
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/user-name-form.tsx",
+          "loc": 109,
+          "symbols": [
+            {
+              "name": "UserNameForm",
+              "kind": "component",
+              "line": 32,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/settings/page.tsx",
+                  "line": 28
+                }
+              ]
+            },
+            {
+              "name": "onSubmit",
+              "kind": "function",
+              "line": 46
+            }
+          ]
+        },
+        {
+          "path": "components/post-operations.tsx",
+          "loc": 104,
+          "symbols": [
+            {
+              "name": "PostOperations",
+              "kind": "component",
+              "line": 48,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/post-item.tsx",
+                  "line": 28
+                }
+              ]
+            },
+            {
+              "name": "deletePost",
+              "kind": "function",
+              "line": 28
+            }
+          ]
+        },
+        {
+          "path": "components/empty-placeholder.tsx",
+          "loc": 68,
+          "symbols": [
+            {
+              "name": "EmptyPlaceholder",
+              "kind": "component",
+              "line": 8,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/page.tsx",
+                  "line": 51
+                },
+                {
+                  "path": "app/(editor)/editor/[postId]/not-found.tsx",
+                  "line": 8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "components/post-create-button.tsx",
+          "loc": 68,
+          "symbols": [
+            {
+              "name": "PostCreateButton",
+              "kind": "component",
+              "line": 13,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/loading.tsx",
+                  "line": 10
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/page.tsx",
+                  "line": 41
+                }
+              ]
+            },
+            {
+              "name": "onClick",
+              "kind": "function",
+              "line": 21
+            }
+          ]
+        },
+        {
+          "path": "components/sidebar-nav.tsx",
+          "loc": 60,
+          "symbols": [
+            {
+              "name": "DocsSidebarNav",
+              "kind": "component",
+              "line": 13,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "app/(docs)/docs/layout.tsx",
+                  "line": 12
+                },
+                {
+                  "path": "app/(docs)/layout.tsx",
+                  "line": 21
+                }
+              ]
+            },
+            {
+              "name": "DocsSidebarNavProps",
+              "kind": "type",
+              "line": 9
+            },
+            {
+              "name": "DocsSidebarNavItems",
+              "kind": "component",
+              "line": 37
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Renders the block editor and saves posts through the API",
+        "Shows the sign-in form and starts GitHub or email sign-in",
+        "Creates and deletes posts from the dashboard",
+        "Opens Stripe checkout or the billing portal",
+        "Renders MDX content for the docs and the blog"
+      ],
+      "routes": [],
+      "tables": [],
+      "actions": [
+        {
+          "label": "Manage Subscription",
+          "kind": "form",
+          "file": "components/billing-form.tsx",
+          "line": 57,
+          "handler": "onSubmit",
+          "triggers": [
+            {
+              "type": "api",
+              "target": "GET /api/users/stripe",
+              "node": "int-app-api"
+            }
+          ],
+          "does": "Calls GET /api/users/stripe."
+        },
+        {
+          "label": "Save",
+          "kind": "form",
+          "file": "components/editor.tsx",
+          "line": 124,
+          "handler": "onSubmit",
+          "triggers": [
+            {
+              "type": "api",
+              "target": "PATCH /api/posts/[postId]",
+              "node": "int-app-api"
+            }
+          ],
+          "does": "Calls PATCH /api/posts/[postId]."
+        },
+        {
+          "label": "New post",
+          "kind": "button",
+          "file": "components/post-create-button.tsx",
+          "line": 62,
+          "handler": "onClick",
+          "triggers": [
+            {
+              "type": "api",
+              "target": "POST /api/posts",
+              "node": "int-app-api"
+            },
+            {
+              "type": "navigate",
+              "target": "/editor/:id"
+            }
+          ],
+          "does": "Calls POST /api/posts, then goes to /editor/:id."
+        },
+        {
+          "label": "Delete",
+          "kind": "button",
+          "file": "components/post-operations.tsx",
+          "line": 88,
+          "triggers": [
+            {
+              "type": "api",
+              "target": "DELETE /api/posts/[postId]",
+              "node": "int-app-api"
+            }
+          ],
+          "does": "Calls DELETE /api/posts/[postId]."
+        },
+        {
+          "label": "Sign out",
+          "kind": "button",
+          "file": "components/user-account-nav.tsx",
+          "line": 53,
+          "triggers": [
+            {
+              "type": "auth",
+              "target": "sign out"
+            }
+          ],
+          "does": "Starts sign out."
+        },
+        {
+          "label": "Sign In with Email",
+          "kind": "form",
+          "file": "components/user-auth-form.tsx",
+          "line": 61,
+          "handler": "onSubmit",
+          "triggers": [
+            {
+              "type": "auth",
+              "target": "sign in with email"
+            }
+          ],
+          "does": "Starts sign in with email."
+        },
+        {
+          "label": "Github",
+          "kind": "button",
+          "file": "components/user-auth-form.tsx",
+          "line": 104,
+          "triggers": [
+            {
+              "type": "auth",
+              "target": "sign in with github"
+            }
+          ],
+          "does": "Starts sign in with github."
+        },
+        {
+          "label": "Save",
+          "kind": "form",
+          "file": "components/user-name-form.tsx",
+          "line": 79,
+          "handler": "onSubmit",
+          "triggers": [
+            {
+              "type": "api",
+              "target": "PATCH /api/users/[userId]",
+              "node": "int-app-api"
+            }
+          ],
+          "does": "Calls PATCH /api/users/[userId]."
+        }
+      ],
+      "tags": [
+        "pii"
+      ],
+      "data": [
+        "name",
+        "email",
+        "post content"
+      ],
+      "_hints": {
+        "signals": {
+          "pii": 17
+        },
+        "packages": [
+          "@vercel/analytics",
+          "react",
+          "@prisma/client",
+          "next",
+          "zod",
+          "lucide-react",
+          "contentlayer",
+          "next-auth"
+        ],
+        "confirm": "Tags [\"auth\"] were guessed from keywords. Keep only the ones that are true."
+      }
+    },
+    {
+      "id": "exp-app-marketing",
+      "name": "Marketing and blog",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "Public landing page, pricing page and blog. Content comes from MDX files in content/, compiled by Contentlayer.",
+      "paths": [
+        "app/(marketing)/"
+      ],
+      "loc": 619,
+      "fileCount": 6,
+      "files": [
+        {
+          "path": "app/(marketing)/page.tsx",
+          "loc": 219,
+          "symbols": [
+            {
+              "name": "IndexPage",
+              "kind": "component",
+              "line": 35
+            },
+            {
+              "name": "getGitHubStars",
+              "kind": "function",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "path": "app/(marketing)/blog/[...slug]/page.tsx",
+          "loc": 152,
+          "symbols": [
+            {
+              "name": "generateMetadata",
+              "kind": "function",
+              "line": 33
+            },
+            {
+              "name": "generateStaticParams",
+              "kind": "function",
+              "line": 78
+            },
+            {
+              "name": "PostPage",
+              "kind": "component",
+              "line": 86
+            },
+            {
+              "name": "getPostFromParams",
+              "kind": "function",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "path": "app/(marketing)/[...slug]/page.tsx",
+          "loc": 83,
+          "symbols": [
+            {
+              "name": "generateMetadata",
+              "kind": "function",
+              "line": 30
+            },
+            {
+              "name": "generateStaticParams",
+              "kind": "function",
+              "line": 72
+            },
+            {
+              "name": "PagePage",
+              "kind": "component",
+              "line": 78
+            },
+            {
+              "name": "getPageFromParams",
+              "kind": "function",
+              "line": 19
+            }
+          ]
+        },
+        {
+          "path": "app/(marketing)/blog/page.tsx",
+          "loc": 65,
+          "symbols": [
+            {
+              "name": "BlogPage",
+              "kind": "component",
+              "line": 12
+            }
+          ]
+        },
+        {
+          "path": "app/(marketing)/pricing/page.tsx",
+          "loc": 65,
+          "symbols": [
+            {
+              "name": "PricingPage",
+              "kind": "component",
+              "line": 11
+            }
+          ]
+        },
+        {
+          "path": "app/(marketing)/layout.tsx",
+          "loc": 35,
+          "symbols": [
+            {
+              "name": "MarketingLayout",
+              "kind": "component",
+              "line": 13
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Shows the landing page with the repo's GitHub star count",
+        "Lists blog posts and renders each one from MDX",
+        "Shows the pricing page"
+      ],
+      "routes": [
+        {
+          "method": "PAGE",
+          "path": "/[...slug]",
+          "file": "app/(marketing)/[...slug]/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/blog/[...slug]",
+          "file": "app/(marketing)/blog/[...slug]/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/blog",
+          "file": "app/(marketing)/blog/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/",
+          "file": "app/(marketing)/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/pricing",
+          "file": "app/(marketing)/pricing/page.tsx",
+          "access": "unknown"
+        }
+      ],
+      "tables": [],
+      "actions": [],
+      "tags": [
+        "public"
+      ],
+      "data": [],
+      "_hints": {
+        "signals": {
+          "auth": 1
+        },
+        "packages": [
+          "contentlayer",
+          "next"
+        ]
+      }
+    },
+    {
+      "id": "exp-app-docs",
+      "name": "Docs and guides",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "Public documentation and guides rendered from MDX, with a sidebar, search box and table of contents.",
+      "paths": [
+        "app/(docs)/"
+      ],
+      "loc": 313,
+      "fileCount": 6,
+      "files": [
+        {
+          "path": "app/(docs)/guides/[...slug]/page.tsx",
+          "loc": 100,
+          "symbols": [
+            {
+              "name": "generateMetadata",
+              "kind": "function",
+              "line": 35
+            },
+            {
+              "name": "generateStaticParams",
+              "kind": "function",
+              "line": 77
+            },
+            {
+              "name": "GuidePage",
+              "kind": "component",
+              "line": 85
+            },
+            {
+              "name": "getGuideFromParams",
+              "kind": "function",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "path": "app/(docs)/docs/[[...slug]]/page.tsx",
+          "loc": 90,
+          "symbols": [
+            {
+              "name": "generateMetadata",
+              "kind": "function",
+              "line": 33
+            },
+            {
+              "name": "generateStaticParams",
+              "kind": "function",
+              "line": 75
+            },
+            {
+              "name": "DocPage",
+              "kind": "component",
+              "line": 83
+            },
+            {
+              "name": "getDocFromParams",
+              "kind": "function",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "path": "app/(docs)/guides/page.tsx",
+          "loc": 61,
+          "symbols": [
+            {
+              "name": "GuidesPage",
+              "kind": "component",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "path": "app/(docs)/layout.tsx",
+          "loc": 41,
+          "symbols": [
+            {
+              "name": "DocsLayout",
+              "kind": "component",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "path": "app/(docs)/docs/layout.tsx",
+          "loc": 15,
+          "symbols": [
+            {
+              "name": "DocsLayout",
+              "kind": "component",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "path": "app/(docs)/guides/layout.tsx",
+          "loc": 6,
+          "symbols": [
+            {
+              "name": "GuidesLayout",
+              "kind": "component",
+              "line": 5
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Renders documentation pages from MDX files",
+        "Builds the sidebar and the table of contents",
+        "Lists the guides"
+      ],
+      "routes": [
+        {
+          "method": "PAGE",
+          "path": "/docs/[[...slug]]",
+          "file": "app/(docs)/docs/[[...slug]]/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/guides/[...slug]",
+          "file": "app/(docs)/guides/[...slug]/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/guides",
+          "file": "app/(docs)/guides/page.tsx",
+          "access": "unknown"
+        }
+      ],
+      "tables": [],
+      "actions": [],
+      "tags": [
+        "public"
+      ],
+      "data": [],
+      "_hints": {
+        "signals": {},
+        "packages": [
+          "contentlayer",
+          "next"
+        ]
+      }
+    },
+    {
+      "id": "exp-app-dashboard-dashboard",
+      "name": "Dashboard",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "Signed-in area: the list of your posts, billing, and account settings. Pages load data on the server with the current user's id.",
+      "paths": [
+        "app/(dashboard)/dashboard/"
+      ],
+      "loc": 249,
+      "fileCount": 7,
+      "files": [
+        {
+          "path": "app/(dashboard)/dashboard/billing/page.tsx",
+          "loc": 69,
+          "symbols": [
+            {
+              "name": "BillingPage",
+              "kind": "component",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "path": "app/(dashboard)/dashboard/page.tsx",
+          "loc": 57,
+          "symbols": [
+            {
+              "name": "DashboardPage",
+              "kind": "component",
+              "line": 16
+            }
+          ]
+        },
+        {
+          "path": "app/(dashboard)/dashboard/layout.tsx",
+          "loc": 43,
+          "symbols": [
+            {
+              "name": "DashboardLayout",
+              "kind": "component",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "path": "app/(dashboard)/dashboard/settings/page.tsx",
+          "loc": 27,
+          "symbols": [
+            {
+              "name": "SettingsPage",
+              "kind": "component",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "path": "app/(dashboard)/dashboard/loading.tsx",
+          "loc": 20,
+          "symbols": [
+            {
+              "name": "DashboardLoading",
+              "kind": "component",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "path": "app/(dashboard)/dashboard/settings/loading.tsx",
+          "loc": 17,
+          "symbols": [
+            {
+              "name": "DashboardSettingsLoading",
+              "kind": "component",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "path": "app/(dashboard)/dashboard/billing/loading.tsx",
+          "loc": 16,
+          "symbols": [
+            {
+              "name": "DashboardBillingLoading",
+              "kind": "component",
+              "line": 5
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Lists the signed-in user's posts",
+        "Shows the current plan and the billing controls",
+        "Lets the user change their display name",
+        "Redirects to login when there is no session"
+      ],
+      "routes": [
+        {
+          "method": "PAGE",
+          "path": "/dashboard/billing",
+          "file": "app/(dashboard)/dashboard/billing/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/dashboard",
+          "file": "app/(dashboard)/dashboard/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/dashboard/settings",
+          "file": "app/(dashboard)/dashboard/settings/page.tsx",
+          "access": "unknown"
+        }
+      ],
+      "tables": [],
+      "actions": [],
+      "tags": [
+        "auth",
+        "pii"
+      ],
+      "data": [
+        "name",
+        "email",
+        "subscription status"
+      ],
+      "_hints": {
+        "signals": {
+          "auth": 6,
+          "pii": 1
+        },
+        "packages": [
+          "next"
+        ],
+        "confirm": "Tags [\"auth\"] were guessed from keywords. Keep only the ones that are true."
+      }
+    },
+    {
+      "id": "exp-app-auth",
+      "name": "Login and register",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "The two public screens where people sign in or create an account, by GitHub or by email magic link.",
+      "paths": [
+        "app/(auth)/"
+      ],
+      "loc": 110,
+      "fileCount": 3,
+      "files": [
+        {
+          "path": "app/(auth)/register/page.tsx",
+          "loc": 56,
+          "symbols": [
+            {
+              "name": "RegisterPage",
+              "kind": "component",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "path": "app/(auth)/login/page.tsx",
+          "loc": 48,
+          "symbols": [
+            {
+              "name": "LoginPage",
+              "kind": "component",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "path": "app/(auth)/layout.tsx",
+          "loc": 6,
+          "symbols": [
+            {
+              "name": "AuthLayout",
+              "kind": "component",
+              "line": 5
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Shows the login and register screens",
+        "Hands the email or GitHub choice to NextAuth"
+      ],
+      "routes": [
+        {
+          "method": "PAGE",
+          "path": "/login",
+          "file": "app/(auth)/login/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/register",
+          "file": "app/(auth)/register/page.tsx",
+          "access": "unknown"
+        }
+      ],
+      "tables": [],
+      "actions": [],
+      "tags": [
+        "public",
+        "auth",
+        "pii"
+      ],
+      "data": [
+        "email"
+      ],
+      "_hints": {
+        "signals": {
+          "pii": 2
+        },
+        "packages": [
+          "next"
+        ]
+      }
+    },
+    {
+      "id": "exp-app",
+      "name": "App shell and styles",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "Root layout that wraps every page with fonts, theme provider, analytics and toasts, plus the global and MDX stylesheets.",
+      "paths": [
+        "app/",
+        "styles/"
+      ],
+      "loc": 232,
+      "fileCount": 4,
+      "files": [
+        {
+          "path": "app/layout.tsx",
+          "loc": 88,
+          "symbols": [
+            {
+              "name": "RootLayout",
+              "kind": "component",
+              "line": 74
+            }
+          ]
+        },
+        {
+          "path": "styles/globals.css",
+          "loc": 58,
+          "symbols": []
+        },
+        {
+          "path": "styles/editor.css",
+          "loc": 54,
+          "symbols": []
+        },
+        {
+          "path": "styles/mdx.css",
+          "loc": 32,
+          "symbols": []
+        }
+      ],
+      "does": [
+        "Wraps every page with fonts, theme and toasts",
+        "Loads Vercel Analytics",
+        "Defines the global and MDX styles"
+      ],
+      "routes": [],
+      "tables": [],
+      "actions": [],
+      "tags": [],
+      "data": [],
+      "_hints": {
+        "signals": {},
+        "packages": [
+          "next"
+        ]
+      }
+    },
+    {
+      "id": "exp-other",
+      "name": "Post editor",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "The full-screen editor for one post. The page checks that the post belongs to the signed-in user before loading it.",
+      "paths": [
+        "app/(editor)/editor/[postId]/loading.tsx",
+        "app/(editor)/editor/[postId]/not-found.tsx",
+        "app/(editor)/editor/[postId]/page.tsx",
+        "app/(editor)/editor/layout.tsx",
+        "hooks/use-lock-body.ts",
+        "hooks/use-mounted.ts"
+      ],
+      "loc": 100,
+      "fileCount": 6,
+      "files": [
+        {
+          "path": "hooks/use-lock-body.ts",
+          "loc": 11,
+          "symbols": [
+            {
+              "name": "useLockBody",
+              "kind": "function",
+              "line": 4,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/mobile-nav.tsx",
+                  "line": 16
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "hooks/use-mounted.ts",
+          "loc": 8,
+          "symbols": [
+            {
+              "name": "useMounted",
+              "kind": "function",
+              "line": 3,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/toc.tsx",
+                  "line": 26
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "app/(editor)/editor/[postId]/page.tsx",
+          "loc": 37,
+          "symbols": [
+            {
+              "name": "EditorPage",
+              "kind": "component",
+              "line": 22
+            },
+            {
+              "name": "getPostForUser",
+              "kind": "function",
+              "line": 9
+            }
+          ]
+        },
+        {
+          "path": "app/(editor)/editor/[postId]/loading.tsx",
+          "loc": 17,
+          "symbols": [
+            {
+              "name": "Loading",
+              "kind": "component",
+              "line": 3
+            }
+          ]
+        },
+        {
+          "path": "app/(editor)/editor/[postId]/not-found.tsx",
+          "loc": 17,
+          "symbols": [
+            {
+              "name": "NotFound",
+              "kind": "component",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "path": "app/(editor)/editor/layout.tsx",
+          "loc": 10,
+          "symbols": [
+            {
+              "name": "EditorLayout",
+              "kind": "component",
+              "line": 5
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Loads one post after checking it belongs to the user",
+        "Shows a not-found screen for other people's posts",
+        "Hosts the Editor component full screen"
+      ],
+      "routes": [
+        {
+          "method": "PAGE",
+          "path": "/editor/[postId]",
+          "file": "app/(editor)/editor/[postId]/page.tsx",
+          "access": "unknown"
+        }
+      ],
+      "tables": [],
+      "actions": [],
+      "tags": [
+        "auth"
+      ],
+      "data": [
+        "post content"
+      ],
+      "_hints": {
+        "signals": {
+          "auth": 2
+        },
+        "packages": [
+          "next",
+          "@prisma/client",
+          "react"
+        ],
+        "confirm": "Tags [\"auth\"] were guessed from keywords. Keep only the ones that are true.",
+        "mergedFolders": [
+          "app/(editor)/editor",
+          "hooks"
+        ]
+      }
+    },
+    {
+      "id": "int-app-api",
+      "name": "REST API",
+      "layer": "interface",
+      "kind": "entry",
+      "summary": "Route handlers for posts, user profile, Stripe checkout and the Stripe webhook, plus social-card image generation. Each handler checks the session itself.",
+      "paths": [
+        "app/api/"
+      ],
+      "loc": 451,
+      "fileCount": 7,
+      "files": [
+        {
+          "path": "app/api/og/route.tsx",
+          "loc": 139,
+          "symbols": [
+            {
+              "name": "GET",
+              "kind": "handler",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "path": "app/api/posts/[postId]/route.ts",
+          "loc": 78,
+          "symbols": [
+            {
+              "name": "DELETE",
+              "kind": "handler",
+              "line": 14
+            },
+            {
+              "name": "PATCH",
+              "kind": "handler",
+              "line": 44
+            },
+            {
+              "name": "routeContextSchema",
+              "kind": "schema",
+              "line": 8
+            },
+            {
+              "name": "verifyCurrentUserHasAccessToPost",
+              "kind": "function",
+              "line": 83
+            }
+          ]
+        },
+        {
+          "path": "app/api/posts/route.ts",
+          "loc": 76,
+          "symbols": [
+            {
+              "name": "GET",
+              "kind": "handler",
+              "line": 14
+            },
+            {
+              "name": "POST",
+              "kind": "handler",
+              "line": 41
+            },
+            {
+              "name": "postCreateSchema",
+              "kind": "schema",
+              "line": 9
+            }
+          ]
+        },
+        {
+          "path": "app/api/webhooks/stripe/route.ts",
+          "loc": 61,
+          "symbols": [
+            {
+              "name": "POST",
+              "kind": "handler",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "path": "app/api/users/stripe/route.ts",
+          "loc": 51,
+          "symbols": [
+            {
+              "name": "GET",
+              "kind": "handler",
+              "line": 12
+            }
+          ]
+        },
+        {
+          "path": "app/api/users/[userId]/route.ts",
+          "loc": 42,
+          "symbols": [
+            {
+              "name": "PATCH",
+              "kind": "handler",
+              "line": 14
+            },
+            {
+              "name": "routeContextSchema",
+              "kind": "schema",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "path": "app/api/auth/[...nextauth]/_route.ts",
+          "loc": 4,
+          "symbols": []
+        }
+      ],
+      "does": [
+        "Creates, lists, updates and deletes posts for the signed-in user",
+        "Stops free users at 3 posts",
+        "Updates the user's display name",
+        "Opens Stripe checkout or the billing portal",
+        "Receives Stripe webhooks and records the subscription",
+        "Draws social card images"
+      ],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/api/og",
+          "file": "app/api/og/route.tsx",
+          "access": "public",
+          "note": "Draws the social card image for a page."
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/posts/[postId]",
+          "file": "app/api/posts/[postId]/route.ts",
+          "access": "signed-in"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/posts/[postId]",
+          "file": "app/api/posts/[postId]/route.ts",
+          "access": "signed-in"
+        },
+        {
+          "method": "GET",
+          "path": "/api/posts",
+          "file": "app/api/posts/route.ts",
+          "access": "signed-in"
+        },
+        {
+          "method": "POST",
+          "path": "/api/posts",
+          "file": "app/api/posts/route.ts",
+          "access": "signed-in",
+          "note": "Creates a post. Free users are capped at 3."
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/users/[userId]",
+          "file": "app/api/users/[userId]/route.ts",
+          "access": "signed-in"
+        },
+        {
+          "method": "GET",
+          "path": "/api/users/stripe",
+          "file": "app/api/users/stripe/route.ts",
+          "access": "signed-in",
+          "note": "Returns a Stripe checkout or billing portal URL."
+        },
+        {
+          "method": "POST",
+          "path": "/api/webhooks/stripe",
+          "file": "app/api/webhooks/stripe/route.ts",
+          "access": "key",
+          "note": "Called by Stripe. The signature is verified before anything is read."
+        }
+      ],
+      "tables": [],
+      "actions": [],
+      "tags": [
+        "auth",
+        "payments",
+        "pii"
+      ],
+      "data": [
+        "name",
+        "email",
+        "post content",
+        "Stripe customer id"
+      ],
+      "_hints": {
+        "signals": {
+          "auth": 16,
+          "pii": 2
+        },
+        "packages": [
+          "next-auth",
+          "zod",
+          "next",
+          "stripe"
+        ],
+        "confirm": "Tags [\"auth\",\"payments\"] were guessed from keywords. Keep only the ones that are true."
+      }
+    },
+    {
+      "id": "int-root",
+      "name": "Auth middleware",
+      "layer": "interface",
+      "kind": "entry",
+      "summary": "Runs before /dashboard, /editor, /login and /register. Sends signed-out visitors to login and signed-in users away from the login pages.",
+      "paths": [
+        "middleware.ts"
+      ],
+      "loc": 40,
+      "fileCount": 1,
+      "files": [
+        {
+          "path": "middleware.ts",
+          "loc": 40,
+          "symbols": [
+            {
+              "name": "middleware",
+              "kind": "function",
+              "line": 6
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Redirects signed-out visitors from /dashboard and /editor to /login",
+        "Sends signed-in users away from /login and /register"
+      ],
+      "routes": [],
+      "tables": [],
+      "actions": [],
+      "tags": [
+        "auth"
+      ],
+      "data": [],
+      "_hints": {
+        "signals": {
+          "auth": 2,
+          "authz": 1
+        },
+        "packages": [
+          "next",
+          "next-auth"
+        ],
+        "confirm": "Tags [\"auth\"] were guessed from keywords. Keep only the ones that are true."
+      }
+    },
+    {
+      "id": "int-pages-api-auth",
+      "name": "NextAuth endpoint",
+      "layer": "interface",
+      "kind": "entry",
+      "summary": "The /api/auth/* endpoint that NextAuth uses for sign-in, OAuth callbacks and sign-out. All behaviour is configured in lib/auth.ts.",
+      "paths": [
+        "pages/api/auth/"
+      ],
+      "loc": 4,
+      "fileCount": 1,
+      "files": [
+        {
+          "path": "pages/api/auth/[...nextauth].ts",
+          "loc": 4,
+          "symbols": []
+        }
+      ],
+      "does": [
+        "Serves every /api/auth request through NextAuth"
+      ],
+      "routes": [
+        {
+          "method": "ANY",
+          "path": "/api/auth/[...nextauth]",
+          "file": "pages/api/auth/[...nextauth].ts",
+          "access": "public",
+          "note": "Sign-in, OAuth callbacks and sign-out, handled by NextAuth."
+        }
+      ],
+      "tables": [],
+      "actions": [],
+      "tags": [
+        "auth",
+        "public"
+      ],
+      "data": [],
+      "_hints": {
+        "signals": {
+          "auth": 3
+        },
+        "packages": [
+          "next-auth"
+        ],
+        "confirm": "Tags [\"auth\"] were guessed from keywords. Keep only the ones that are true."
+      }
+    },
+    {
+      "id": "log-lib",
+      "name": "Core library",
+      "layer": "logic",
+      "kind": "service",
+      "summary": "Shared server logic: NextAuth configuration, the Prisma client, session lookup, the Stripe client and the check for whether a user is on the Pro plan.",
+      "paths": [
+        "lib/"
+      ],
+      "loc": 240,
+      "fileCount": 8,
+      "files": [
+        {
+          "path": "lib/utils.ts",
+          "loc": 17,
+          "symbols": [
+            {
+              "name": "formatDate",
+              "kind": "function",
+              "line": 10,
+              "uses": 5,
+              "usedIn": [
+                {
+                  "path": "app/(docs)/guides/page.tsx",
+                  "line": 50
+                },
+                {
+                  "path": "app/(marketing)/blog/[...slug]/page.tsx",
+                  "line": 115
+                },
+                {
+                  "path": "app/(marketing)/blog/page.tsx",
+                  "line": 55
+                },
+                {
+                  "path": "components/billing-form.tsx",
+                  "line": 83
+                },
+                {
+                  "path": "components/post-item.tsx",
+                  "line": 24
+                }
+              ]
+            },
+            {
+              "name": "absoluteUrl",
+              "kind": "function",
+              "line": 19,
+              "uses": 5,
+              "usedIn": [
+                {
+                  "path": "app/(docs)/docs/[[...slug]]/page.tsx",
+                  "line": 56
+                },
+                {
+                  "path": "app/(docs)/guides/[...slug]/page.tsx",
+                  "line": 58
+                },
+                {
+                  "path": "app/(marketing)/[...slug]/page.tsx",
+                  "line": 53
+                },
+                {
+                  "path": "app/(marketing)/blog/[...slug]/page.tsx",
+                  "line": 59
+                },
+                {
+                  "path": "app/api/users/stripe/route.ts",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "name": "cn",
+              "kind": "function",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "path": "lib/auth.ts",
+          "loc": 96,
+          "symbols": []
+        },
+        {
+          "path": "lib/db.ts",
+          "loc": 15,
+          "symbols": []
+        },
+        {
+          "path": "lib/session.ts",
+          "loc": 6,
+          "symbols": [
+            {
+              "name": "getCurrentUser",
+              "kind": "function",
+              "line": 5,
+              "uses": 5,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/billing/page.tsx",
+                  "line": 26
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/layout.tsx",
+                  "line": 17
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/page.tsx",
+                  "line": 17
+                },
+                {
+                  "path": "app/(dashboard)/dashboard/settings/page.tsx",
+                  "line": 15
+                },
+                {
+                  "path": "app/(editor)/editor/[postId]/page.tsx",
+                  "line": 23
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "lib/toc.ts",
+          "loc": 61,
+          "symbols": [
+            {
+              "name": "getTableOfContents",
+              "kind": "function",
+              "line": 73,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "app/(docs)/docs/[[...slug]]/page.tsx",
+                  "line": 90
+                },
+                {
+                  "path": "app/(docs)/guides/[...slug]/page.tsx",
+                  "line": 92
+                }
+              ]
+            },
+            {
+              "name": "TableOfContents",
+              "kind": "type",
+              "line": 71,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/toc.tsx",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "name": "flattenNode",
+              "kind": "function",
+              "line": 10
+            },
+            {
+              "name": "getItems",
+              "kind": "function",
+              "line": 29
+            },
+            {
+              "name": "getToc",
+              "kind": "const",
+              "line": 66
+            }
+          ]
+        },
+        {
+          "path": "lib/subscription.ts",
+          "loc": 34,
+          "symbols": [
+            {
+              "name": "getUserSubscriptionPlan",
+              "kind": "function",
+              "line": 7,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "app/(dashboard)/dashboard/billing/page.tsx",
+                  "line": 32
+                },
+                {
+                  "path": "app/api/posts/route.ts",
+                  "line": 50
+                },
+                {
+                  "path": "app/api/users/stripe/route.ts",
+                  "line": 20
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "lib/stripe.ts",
+          "loc": 6,
+          "symbols": []
+        },
+        {
+          "path": "lib/exceptions.ts",
+          "loc": 5,
+          "symbols": [
+            {
+              "name": "RequiresProPlanError",
+              "kind": "class",
+              "line": 1,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/posts/route.ts",
+                  "line": 62
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Configures NextAuth with GitHub and email sign-in",
+        "Sends login emails through Postmark",
+        "Creates the shared Prisma client",
+        "Works out whether a user is on the Pro plan",
+        "Creates the Stripe client"
+      ],
+      "routes": [],
+      "tables": [],
+      "actions": [],
+      "tags": [
+        "auth",
+        "payments",
+        "pii"
+      ],
+      "data": [
+        "email",
+        "name",
+        "subscription status"
+      ],
+      "_hints": {
+        "signals": {
+          "pii": 5,
+          "auth": 4
+        },
+        "packages": [
+          "next-auth",
+          "postmark",
+          "@prisma/client",
+          "stripe"
+        ],
+        "confirm": "Tags [\"pii\",\"auth\",\"payments\"] were guessed from keywords. Keep only the ones that are true."
+      }
+    },
+    {
+      "id": "log-lib-validations",
+      "name": "Input validation",
+      "layer": "logic",
+      "kind": "service",
+      "summary": "Zod schemas that validate form and API input for sign-in, posts, user names and the social-card image.",
+      "paths": [
+        "lib/validations/"
+      ],
+      "loc": 20,
+      "fileCount": 4,
+      "files": [
+        {
+          "path": "lib/validations/post.ts",
+          "loc": 6,
+          "symbols": [
+            {
+              "name": "postPatchSchema",
+              "kind": "schema",
+              "line": 3,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "app/api/posts/[postId]/route.ts",
+                  "line": 59
+                },
+                {
+                  "path": "components/editor.tsx",
+                  "line": 24
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "lib/validations/user.ts",
+          "loc": 4,
+          "symbols": [
+            {
+              "name": "userNameSchema",
+              "kind": "schema",
+              "line": 3,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "app/api/users/[userId]/route.ts",
+                  "line": 30
+                },
+                {
+                  "path": "components/user-name-form.tsx",
+                  "line": 30
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "lib/validations/og.ts",
+          "loc": 6,
+          "symbols": [
+            {
+              "name": "ogImageSchema",
+              "kind": "schema",
+              "line": 3,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/og/route.tsx",
+                  "line": 21
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "lib/validations/auth.ts",
+          "loc": 4,
+          "symbols": [
+            {
+              "name": "userAuthSchema",
+              "kind": "schema",
+              "line": 3,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "components/user-auth-form.tsx",
+                  "line": 20
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Validates post titles and content",
+        "Validates the sign-in email and the user name",
+        "Validates social card parameters"
+      ],
+      "routes": [],
+      "tables": [],
+      "actions": [],
+      "tags": [],
+      "data": [],
+      "_hints": {
+        "signals": {
+          "pii": 1
+        },
+        "packages": [
+          "zod"
+        ]
+      }
+    },
+    {
+      "id": "dat-prisma",
+      "name": "Prisma schema",
+      "layer": "data",
+      "kind": "schema",
+      "summary": "Defines five tables: users, accounts, sessions, verification tokens and posts, plus the SQL migrations that create them.",
+      "paths": [
+        "prisma/"
+      ],
+      "loc": 156,
+      "fileCount": 3,
+      "files": [
+        {
+          "path": "prisma/migrations/20221021182747_init/migration.sql",
+          "loc": 65,
+          "symbols": [
+            {
+              "name": "accounts",
+              "kind": "table",
+              "line": 2,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "prisma/migrations/20221118173244_add_stripe_columns/migration.sql",
+                  "line": 9
+                }
+              ]
+            },
+            {
+              "name": "sessions",
+              "kind": "table",
+              "line": 23,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "prisma/migrations/20221118173244_add_stripe_columns/migration.sql",
+                  "line": 15
+                }
+              ]
+            },
+            {
+              "name": "users",
+              "kind": "table",
+              "line": 34,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "prisma/migrations/20221118173244_add_stripe_columns/migration.sql",
+                  "line": 4
+                }
+              ]
+            },
+            {
+              "name": "posts",
+              "kind": "table",
+              "line": 58,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "prisma/migrations/20221118173244_add_stripe_columns/migration.sql",
+                  "line": 12
+                }
+              ]
+            },
+            {
+              "name": "verification_tokens",
+              "kind": "table",
+              "line": 48
+            }
+          ]
+        },
+        {
+          "path": "prisma/schema.prisma",
+          "loc": 71,
+          "symbols": [
+            {
+              "name": "Account",
+              "kind": "table",
+              "line": 13
+            },
+            {
+              "name": "Session",
+              "kind": "table",
+              "line": 35
+            },
+            {
+              "name": "User",
+              "kind": "table",
+              "line": 45
+            },
+            {
+              "name": "VerificationToken",
+              "kind": "table",
+              "line": 66
+            },
+            {
+              "name": "Post",
+              "kind": "table",
+              "line": 75
+            }
+          ]
+        },
+        {
+          "path": "prisma/migrations/20221118173244_add_stripe_columns/migration.sql",
+          "loc": 20,
+          "symbols": []
+        }
+      ],
+      "does": [],
+      "routes": [],
+      "tables": [
+        {
+          "name": "Account",
+          "file": "prisma/schema.prisma",
+          "line": 13,
+          "fields": [
+            {
+              "name": "id",
+              "type": "String"
+            },
+            {
+              "name": "userId",
+              "type": "String"
+            },
+            {
+              "name": "type",
+              "type": "String"
+            },
+            {
+              "name": "provider",
+              "type": "String"
+            },
+            {
+              "name": "providerAccountId",
+              "type": "String"
+            },
+            {
+              "name": "refresh_token",
+              "type": "String?",
+              "secret": true
+            },
+            {
+              "name": "access_token",
+              "type": "String?",
+              "secret": true
+            },
+            {
+              "name": "expires_at",
+              "type": "Int?"
+            },
+            {
+              "name": "token_type",
+              "type": "String?"
+            },
+            {
+              "name": "scope",
+              "type": "String?"
+            },
+            {
+              "name": "id_token",
+              "type": "String?",
+              "secret": true
+            },
+            {
+              "name": "session_state",
+              "type": "String?"
+            },
+            {
+              "name": "createdAt",
+              "type": "DateTime"
+            },
+            {
+              "name": "updatedAt",
+              "type": "DateTime"
+            }
+          ]
+        },
+        {
+          "name": "Session",
+          "file": "prisma/schema.prisma",
+          "line": 35,
+          "fields": [
+            {
+              "name": "id",
+              "type": "String"
+            },
+            {
+              "name": "sessionToken",
+              "type": "String",
+              "secret": true
+            },
+            {
+              "name": "userId",
+              "type": "String"
+            },
+            {
+              "name": "expires",
+              "type": "DateTime"
+            }
+          ]
+        },
+        {
+          "name": "User",
+          "file": "prisma/schema.prisma",
+          "line": 45,
+          "fields": [
+            {
+              "name": "id",
+              "type": "String"
+            },
+            {
+              "name": "name",
+              "type": "String?",
+              "personal": true
+            },
+            {
+              "name": "email",
+              "type": "String?",
+              "personal": true
+            },
+            {
+              "name": "emailVerified",
+              "type": "DateTime?"
+            },
+            {
+              "name": "image",
+              "type": "String?",
+              "personal": true
+            },
+            {
+              "name": "createdAt",
+              "type": "DateTime"
+            },
+            {
+              "name": "updatedAt",
+              "type": "DateTime"
+            },
+            {
+              "name": "stripeCustomerId",
+              "type": "String?"
+            },
+            {
+              "name": "stripeSubscriptionId",
+              "type": "String?"
+            },
+            {
+              "name": "stripePriceId",
+              "type": "String?"
+            },
+            {
+              "name": "stripeCurrentPeriodEnd",
+              "type": "DateTime?"
+            }
+          ]
+        },
+        {
+          "name": "VerificationToken",
+          "file": "prisma/schema.prisma",
+          "line": 66,
+          "fields": [
+            {
+              "name": "identifier",
+              "type": "String"
+            },
+            {
+              "name": "token",
+              "type": "String",
+              "secret": true
+            },
+            {
+              "name": "expires",
+              "type": "DateTime"
+            }
+          ]
+        },
+        {
+          "name": "Post",
+          "file": "prisma/schema.prisma",
+          "line": 75,
+          "fields": [
+            {
+              "name": "id",
+              "type": "String"
+            },
+            {
+              "name": "title",
+              "type": "String"
+            },
+            {
+              "name": "content",
+              "type": "Json?"
+            },
+            {
+              "name": "published",
+              "type": "Boolean"
+            },
+            {
+              "name": "createdAt",
+              "type": "DateTime"
+            },
+            {
+              "name": "updatedAt",
+              "type": "DateTime"
+            },
+            {
+              "name": "authorId",
+              "type": "String"
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "tags": [
+        "pii"
+      ],
+      "data": [
+        "name",
+        "email",
+        "avatar URL",
+        "OAuth tokens"
+      ],
+      "_hints": {
+        "signals": {
+          "pii": 3
+        },
+        "confirm": "Tags [\"pii\"] were guessed from keywords. Keep only the ones that are true."
+      }
+    },
+    {
+      "id": "fou-config",
+      "name": "Configuration",
+      "layer": "foundation",
+      "kind": "config",
+      "summary": "Typed environment variables (env.mjs), site and navigation config, Tailwind, Contentlayer and Next.js settings. No tests or CI live here.",
+      "paths": [
+        ".atlas/",
+        "LICENSE.md",
+        "README.md",
+        "config/",
+        "contentlayer.config.js",
+        "env.mjs",
+        "next.config.mjs",
+        "package.json",
+        "postcss.config.js",
+        "prettier.config.js",
+        "tailwind.config.js",
+        "tsconfig.json"
+      ],
+      "loc": 942,
+      "fileCount": 16,
+      "files": [
+        {
+          "path": "env.mjs",
+          "loc": 40,
+          "symbols": [
+            {
+              "name": "env",
+              "kind": "const",
+              "line": 4,
+              "uses": 10,
+              "usedIn": [
+                {
+                  "path": "app/(docs)/docs/[[...slug]]/page.tsx",
+                  "line": 42
+                },
+                {
+                  "path": "app/(docs)/guides/[...slug]/page.tsx",
+                  "line": 44
+                },
+                {
+                  "path": "app/(marketing)/[...slug]/page.tsx",
+                  "line": 39
+                },
+                {
+                  "path": "app/(marketing)/blog/[...slug]/page.tsx",
+                  "line": 42
+                },
+                {
+                  "path": "app/(marketing)/page.tsx",
+                  "line": 15
+                },
+                {
+                  "path": "app/api/webhooks/stripe/route.ts",
+                  "line": 18
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "config/site.ts",
+          "loc": 12,
+          "symbols": []
+        },
+        {
+          "path": "config/docs.ts",
+          "loc": 135,
+          "symbols": []
+        },
+        {
+          "path": "contentlayer.config.js",
+          "loc": 174,
+          "symbols": []
+        },
+        {
+          "path": ".atlas/ATLAS.md",
+          "loc": 146,
+          "symbols": []
+        },
+        {
+          "path": "package.json",
+          "loc": 122,
+          "symbols": []
+        },
+        {
+          "path": "tailwind.config.js",
+          "loc": 81,
+          "symbols": []
+        },
+        {
+          "path": "config/subscriptions.ts",
+          "loc": 13,
+          "symbols": []
+        },
+        {
+          "path": "config/dashboard.ts",
+          "loc": 31,
+          "symbols": []
+        },
+        {
+          "path": "README.md",
+          "loc": 60,
+          "symbols": []
+        },
+        {
+          "path": "config/marketing.ts",
+          "loc": 21,
+          "symbols": []
+        },
+        {
+          "path": "tsconfig.json",
+          "loc": 37,
+          "symbols": []
+        },
+        {
+          "path": "prettier.config.js",
+          "loc": 33,
+          "symbols": []
+        },
+        {
+          "path": "LICENSE.md",
+          "loc": 17,
+          "symbols": []
+        }
+      ],
+      "does": [],
+      "routes": [],
+      "tables": [],
+      "actions": [],
+      "tags": [],
+      "data": [],
+      "_hints": {
+        "signals": {},
+        "packages": [
+          "contentlayer",
+          "@t3-oss/env-nextjs",
+          "zod",
+          "next",
+          "prettier",
+          "tailwindcss"
+        ]
+      }
+    },
+    {
+      "id": "data-mysql",
+      "name": "MySQL (PlanetScale)",
+      "layer": "data",
+      "kind": "datastore",
+      "summary": "The only database. Holds user profiles, linked OAuth accounts, Stripe subscription ids and every post.",
+      "paths": [
+        "prisma/schema.prisma"
+      ],
+      "loc": 0,
+      "fileCount": 0,
+      "files": [],
+      "tags": [
+        "pii"
+      ],
+      "data": [
+        "name",
+        "email",
+        "avatar URL",
+        "OAuth tokens",
+        "post content",
+        "Stripe customer id"
+      ],
+      "_hints": {
+        "note": "A datastore holds state. Add tag \"pii\" if personal data is stored, \"tenant\" if rows are scoped by tenant."
+      }
+    },
+    {
+      "id": "ext-vercel-analytics",
+      "name": "Vercel Analytics",
+      "layer": "external",
+      "kind": "external",
+      "summary": "Page-view analytics loaded in the root layout. Receives page URLs and anonymous visit data.",
+      "paths": [
+        "package.json"
+      ],
+      "loc": 0,
+      "fileCount": 0,
+      "files": [],
+      "tags": [],
+      "data": [
+        "page views"
+      ],
+      "_hints": {
+        "category": "analytics",
+        "packages": [
+          "@vercel/analytics"
+        ]
+      }
+    },
+    {
+      "id": "ext-postmark",
+      "name": "Postmark",
+      "layer": "external",
+      "kind": "external",
+      "summary": "Sends the sign-in and account activation emails. Receives the user's email address and a one-time login link.",
+      "paths": [
+        "package.json"
+      ],
+      "loc": 0,
+      "fileCount": 0,
+      "files": [],
+      "tags": [
+        "pii"
+      ],
+      "data": [
+        "email"
+      ],
+      "_hints": {
+        "category": "email",
+        "packages": [
+          "postmark"
+        ]
+      }
+    },
+    {
+      "id": "ext-stripe",
+      "name": "Stripe",
+      "layer": "external",
+      "kind": "external",
+      "summary": "Handles checkout, the billing portal and subscription events. Card details never touch this app.",
+      "paths": [
+        "package.json"
+      ],
+      "loc": 0,
+      "fileCount": 0,
+      "files": [],
+      "tags": [
+        "payments",
+        "pii"
+      ],
+      "data": [
+        "email",
+        "user id"
+      ],
+      "_hints": {
+        "category": "payments",
+        "packages": [
+          "stripe"
+        ]
+      }
+    },
+    {
+      "id": "ext-github",
+      "name": "GitHub OAuth",
+      "layer": "external",
+      "kind": "external",
+      "summary": "Identity provider for the Sign in with GitHub button. Returns the user's name, email and avatar.",
+      "paths": [
+        "lib/auth.ts"
+      ],
+      "loc": 0,
+      "files": [],
+      "tags": [
+        "auth",
+        "pii"
+      ],
+      "data": [
+        "name",
+        "email",
+        "avatar URL"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "exp-components-ui",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 33
+    },
+    {
+      "from": "exp-components",
+      "to": "exp-components-ui",
+      "kind": "renders",
+      "weight": 29
+    },
+    {
+      "from": "exp-app-dashboard-dashboard",
+      "to": "exp-components",
+      "kind": "renders",
+      "weight": 26
+    },
+    {
+      "from": "exp-components",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 21
+    },
+    {
+      "from": "exp-app-docs",
+      "to": "exp-components",
+      "kind": "renders",
+      "weight": 15
+    },
+    {
+      "from": "int-app-api",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 15
+    },
+    {
+      "from": "exp-components",
+      "to": "int-app-api",
+      "kind": "calls",
+      "weight": 15,
+      "label": "fetch from the browser",
+      "data": [
+        "name",
+        "post content"
+      ]
+    },
+    {
+      "from": "exp-app-dashboard-dashboard",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 10
+    },
+    {
+      "from": "exp-app-marketing",
+      "to": "exp-components",
+      "kind": "renders",
+      "weight": 6
+    },
+    {
+      "from": "exp-app-marketing",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 6
+    },
+    {
+      "from": "exp-app-docs",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 5
+    },
+    {
+      "from": "exp-components",
+      "to": "data-mysql",
+      "kind": "reads-writes",
+      "weight": 5
+    },
+    {
+      "from": "exp-app-auth",
+      "to": "exp-components",
+      "kind": "renders",
+      "weight": 4
+    },
+    {
+      "from": "exp-app-marketing",
+      "to": "exp-components-ui",
+      "kind": "renders",
+      "weight": 4
+    },
+    {
+      "from": "exp-app-dashboard-dashboard",
+      "to": "exp-components-ui",
+      "kind": "renders",
+      "weight": 3
+    },
+    {
+      "from": "exp-other",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 3
+    },
+    {
+      "from": "int-app-api",
+      "to": "log-lib-validations",
+      "kind": "calls",
+      "weight": 3
+    },
+    {
+      "from": "exp-app",
+      "to": "exp-components",
+      "kind": "renders",
+      "weight": 3
+    },
+    {
+      "from": "exp-components",
+      "to": "log-lib-validations",
+      "kind": "calls",
+      "weight": 3
+    },
+    {
+      "from": "exp-app-auth",
+      "to": "exp-components-ui",
+      "kind": "renders",
+      "weight": 2
+    },
+    {
+      "from": "exp-app-auth",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 2
+    },
+    {
+      "from": "exp-app-docs",
+      "to": "exp-app",
+      "kind": "renders",
+      "weight": 2
+    },
+    {
+      "from": "exp-other",
+      "to": "exp-components-ui",
+      "kind": "renders",
+      "weight": 2
+    },
+    {
+      "from": "exp-other",
+      "to": "exp-components",
+      "kind": "renders",
+      "weight": 2
+    },
+    {
+      "from": "exp-app-marketing",
+      "to": "exp-app",
+      "kind": "renders",
+      "weight": 2
+    },
+    {
+      "from": "exp-components",
+      "to": "exp-other",
+      "kind": "renders",
+      "weight": 2
+    },
+    {
+      "from": "exp-app-docs",
+      "to": "exp-components-ui",
+      "kind": "renders",
+      "weight": 1
+    },
+    {
+      "from": "exp-other",
+      "to": "data-mysql",
+      "kind": "reads-writes",
+      "weight": 1
+    },
+    {
+      "from": "int-app-api",
+      "to": "ext-stripe",
+      "kind": "calls",
+      "weight": 1,
+      "label": "checkout, portal, webhook",
+      "data": [
+        "email"
+      ]
+    },
+    {
+      "from": "exp-app",
+      "to": "exp-components-ui",
+      "kind": "renders",
+      "weight": 1
+    },
+    {
+      "from": "exp-app",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 1
+    },
+    {
+      "from": "exp-components",
+      "to": "ext-vercel-analytics",
+      "kind": "calls",
+      "weight": 1
+    },
+    {
+      "from": "exp-components",
+      "to": "exp-app",
+      "kind": "renders",
+      "weight": 1
+    },
+    {
+      "from": "log-lib",
+      "to": "ext-postmark",
+      "kind": "sends",
+      "weight": 1,
+      "label": "login emails",
+      "data": [
+        "email"
+      ]
+    },
+    {
+      "from": "log-lib",
+      "to": "data-mysql",
+      "kind": "reads-writes",
+      "weight": 1,
+      "label": "Prisma client",
+      "data": [
+        "email",
+        "OAuth tokens"
+      ]
+    },
+    {
+      "from": "log-lib",
+      "to": "ext-stripe",
+      "kind": "calls",
+      "weight": 1
+    },
+    {
+      "from": "int-pages-api-auth",
+      "to": "log-lib",
+      "kind": "calls",
+      "weight": 1,
+      "label": "authOptions"
+    },
+    {
+      "from": "dat-prisma",
+      "to": "data-mysql",
+      "kind": "configures",
+      "weight": 1
+    },
+    {
+      "from": "log-lib",
+      "to": "ext-github",
+      "kind": "authenticates",
+      "label": "Sign in with GitHub",
+      "data": [
+        "name",
+        "email",
+        "avatar URL"
+      ],
+      "weight": 1
+    },
+    {
+      "from": "int-root",
+      "to": "exp-app-dashboard-dashboard",
+      "kind": "authenticates",
+      "label": "guards /dashboard",
+      "weight": 1
+    },
+    {
+      "from": "int-root",
+      "to": "exp-other",
+      "kind": "authenticates",
+      "label": "guards /editor",
+      "weight": 1
+    },
+    {
+      "from": "exp-app-auth",
+      "to": "int-pages-api-auth",
+      "kind": "calls",
+      "label": "signIn()",
+      "weight": 1
+    },
+    {
+      "from": "int-app-api",
+      "to": "data-mysql",
+      "kind": "reads-writes",
+      "label": "through lib/db",
+      "data": [
+        "name",
+        "email"
+      ],
+      "weight": 1
+    }
+  ],
+  "policies": {
+    "pii": {
+      "level": "attention",
+      "answer": "Stores name, email, avatar URL and OAuth tokens for every user",
+      "detail": "Personal data lives in the users and accounts tables. Email addresses are also sent to Postmark for login emails and to Stripe at checkout. There is no data export or deletion feature.",
+      "evidence": [
+        {
+          "path": "prisma/schema.prisma",
+          "line": 45,
+          "note": "User model: name, email, image"
+        },
+        {
+          "path": "prisma/schema.prisma",
+          "line": 19,
+          "note": "Account model: refresh_token, access_token"
+        },
+        {
+          "path": "lib/auth.ts",
+          "line": 29,
+          "note": "email passed to Postmark"
+        }
+      ],
+      "nodes": [
+        "data-mysql",
+        "dat-prisma",
+        "log-lib",
+        "int-app-api",
+        "ext-postmark",
+        "ext-stripe"
+      ]
+    },
+    "sensitive": {
+      "level": "na",
+      "answer": "No health, financial or biometric data. Cards stay in Stripe",
+      "detail": "Payment details are entered on Stripe-hosted pages. The app stores only Stripe customer and subscription ids.",
+      "evidence": [
+        {
+          "path": "prisma/schema.prisma",
+          "line": 45,
+          "note": "only Stripe ids on the User model"
+        }
+      ]
+    },
+    "auth": {
+      "level": "ok",
+      "answer": "NextAuth: GitHub OAuth or email magic link, JWT sessions",
+      "detail": "Middleware protects /dashboard and /editor. API routes call getServerSession themselves. Marketing, blog and docs are public.",
+      "evidence": [
+        {
+          "path": "lib/auth.ts",
+          "line": 25,
+          "note": "GitHub and email providers"
+        },
+        {
+          "path": "lib/auth.ts",
+          "line": 19,
+          "note": "session strategy jwt"
+        },
+        {
+          "path": "middleware.ts",
+          "line": 5,
+          "note": "withAuth guard and route matcher"
+        }
+      ],
+      "nodes": [
+        "int-root",
+        "int-pages-api-auth",
+        "log-lib",
+        "exp-app-auth"
+      ]
+    },
+    "authz": {
+      "level": "ok",
+      "answer": "No roles. Each user can only read and change their own records",
+      "detail": "Ownership is checked per request by comparing the session user id with the post author or the user id in the URL.",
+      "evidence": [
+        {
+          "path": "app/api/posts/[postId]/route.ts",
+          "line": 83,
+          "note": "verifyCurrentUserHasAccessToPost"
+        },
+        {
+          "path": "app/api/users/[userId]/route.ts",
+          "line": 23,
+          "note": "userId must match session"
+        }
+      ]
+    },
+    "tenancy": {
+      "level": "ok",
+      "model": "per-user",
+      "answer": "Not multi-tenant. Rows are scoped to one user by authorId",
+      "detail": "There is no organisation or workspace concept. Adding teams would need a new table and a tenant key on posts.",
+      "evidence": [
+        {
+          "path": "prisma/schema.prisma",
+          "line": 75,
+          "note": "Post.authorId is the only ownership key"
+        },
+        {
+          "path": "app/api/posts/route.ts",
+          "line": 14,
+          "note": "queries filter by authorId"
+        }
+      ]
+    },
+    "secrets": {
+      "level": "ok",
+      "answer": "15 env vars, .env is git-ignored",
+      "detail": "",
+      "evidence": [
+        {
+          "path": ".env.example"
+        }
+      ]
+    },
+    "crypto": {
+      "level": "attention",
+      "answer": "Signed JWT sessions and verified Stripe webhooks. OAuth tokens stored as plain text",
+      "detail": "No custom cryptography. NextAuth signs sessions with NEXTAUTH_SECRET. The accounts table keeps provider access and refresh tokens unencrypted, which is the NextAuth default.",
+      "evidence": [
+        {
+          "path": "app/api/webhooks/stripe/route.ts",
+          "line": 15,
+          "note": "stripe.webhooks.constructEvent verifies the signature"
+        },
+        {
+          "path": "prisma/schema.prisma",
+          "line": 19,
+          "note": "refresh_token and access_token as text"
+        }
+      ]
+    },
+    "ai": {
+      "level": "na",
+      "answer": "No AI model calls found",
+      "detail": "",
+      "evidence": []
+    },
+    "logging": {
+      "level": "attention",
+      "answer": "No logging or error tracking. API errors return a bare 500",
+      "detail": "Nothing is logged, so no personal data leaks into logs, but failures in production would be invisible.",
+      "evidence": [
+        {
+          "path": "app/api/users/[userId]/route.ts",
+          "line": 48,
+          "note": "catch block returns 500 with no log"
+        }
+      ]
+    },
+    "tests": {
+      "level": "attention",
+      "answer": "No tests found",
+      "detail": "ESLint and Prettier run on commit through Husky. There are no unit, integration or end-to-end tests.",
+      "evidence": []
+    },
+    "delivery": {
+      "level": "attention",
+      "answer": "No CI. Designed for Vercel, with no deploy config in the repo",
+      "detail": "The README describes deploying on Vercel. Nothing in the repo builds or checks a change automatically.",
+      "evidence": [
+        {
+          "path": "README.md",
+          "note": "deployment notes"
+        }
+      ]
+    },
+    "deps": {
+      "level": "ok",
+      "answer": "Lockfile committed (pnpm-lock.yaml)",
+      "detail": "",
+      "evidence": [
+        {
+          "path": "pnpm-lock.yaml"
+        }
+      ]
+    },
+    "docs": {
+      "level": "attention",
+      "answer": "README covers features and local setup. Nothing on architecture, API or data",
+      "detail": "The README lists features, a roadmap and four commands to run the app locally. Nothing explains how the parts fit together, what the API routes are or what the database holds. The documents R3po wrote fill those gaps.",
+      "evidence": [
+        {
+          "path": "README.md",
+          "note": "features and run-locally section"
+        },
+        {
+          "path": ".env.example",
+          "note": "lists every setting"
+        }
+      ]
+    }
+  },
+  "flows": [
+    {
+      "id": "magic-link",
+      "name": "Sign in with an email link",
+      "summary": "A new visitor gets into the dashboard without a password.",
+      "steps": [
+        {
+          "node": "exp-app-auth",
+          "note": "The visitor types their email on /login and submits the form."
+        },
+        {
+          "node": "int-pages-api-auth",
+          "note": "NextAuth receives the request and creates a one-time verification token."
+        },
+        {
+          "node": "log-lib",
+          "note": "lib/auth.ts picks the activation or sign-in template depending on whether the email is verified."
+        },
+        {
+          "node": "ext-postmark",
+          "note": "Postmark emails the magic link to the visitor."
+        },
+        {
+          "node": "data-mysql",
+          "note": "Clicking the link creates the user row and consumes the token."
+        },
+        {
+          "node": "int-root",
+          "note": "The middleware now sees a session token and lets the request through."
+        },
+        {
+          "node": "exp-app-dashboard-dashboard",
+          "note": "The dashboard loads the user's posts on the server."
+        }
+      ]
+    },
+    {
+      "id": "write-post",
+      "name": "Write and save a post",
+      "summary": "The core loop of the product.",
+      "steps": [
+        {
+          "node": "exp-app-dashboard-dashboard",
+          "note": "The user clicks New post. The browser calls POST /api/posts."
+        },
+        {
+          "node": "int-app-api",
+          "note": "The handler checks the session and the 3-post limit for free users, then creates the row."
+        },
+        {
+          "node": "exp-other",
+          "note": "The editor page opens after confirming that the post belongs to this user."
+        },
+        {
+          "node": "exp-components",
+          "note": "The Editor component collects the title and block content and sends PATCH /api/posts/:id on save."
+        },
+        {
+          "node": "log-lib-validations",
+          "note": "The request body is validated with the post Zod schema."
+        },
+        {
+          "node": "data-mysql",
+          "note": "Prisma updates the post, filtered by author id."
+        }
+      ]
+    },
+    {
+      "id": "upgrade",
+      "name": "Upgrade to Pro",
+      "summary": "How money and subscription state move between the app and Stripe.",
+      "steps": [
+        {
+          "node": "exp-app-dashboard-dashboard",
+          "note": "On the billing page the user clicks Upgrade."
+        },
+        {
+          "node": "int-app-api",
+          "note": "GET /api/users/stripe creates a Stripe Checkout session with the user's id and email."
+        },
+        {
+          "node": "ext-stripe",
+          "note": "The user pays on Stripe's hosted page. Stripe then calls the webhook."
+        },
+        {
+          "node": "int-app-api",
+          "note": "POST /api/webhooks/stripe verifies the signature and reads the subscription."
+        },
+        {
+          "node": "data-mysql",
+          "note": "The user row gets the Stripe customer id, subscription id and period end."
+        },
+        {
+          "node": "log-lib",
+          "note": "getUserSubscriptionPlan now reports the user as Pro everywhere."
+        }
+      ]
+    }
+  ],
+  "scale": {
+    "summary": "It runs as stateless serverless functions, so more traffic is the easy part. The first limits are in the data layer and in how changes are checked before release.",
+    "points": [
+      {
+        "area": "traffic",
+        "title": "Request handling keeps no state",
+        "now": "Sessions are signed JWTs and nothing is held in server memory, so more instances can be added freely.",
+        "next": "Nothing to change until the database becomes the bottleneck.",
+        "node": "log-lib",
+        "evidence": [
+          {
+            "path": "lib/auth.ts",
+            "line": 19
+          }
+        ]
+      },
+      {
+        "area": "data",
+        "title": "Post lists are not paginated",
+        "now": "GET /api/posts and the dashboard load every post a user owns in one query.",
+        "next": "Add a limit and cursor pagination before users have hundreds of posts.",
+        "node": "int-app-api",
+        "evidence": [
+          {
+            "path": "app/api/posts/route.ts",
+            "line": 23
+          }
+        ]
+      },
+      {
+        "area": "data",
+        "title": "One database client per function instance",
+        "now": "Each serverless instance creates its own Prisma client and its own connections.",
+        "next": "Move to pooled connections or a serverless driver as concurrent instances grow.",
+        "node": "data-mysql",
+        "evidence": [
+          {
+            "path": "lib/db.ts",
+            "line": 10
+          }
+        ]
+      },
+      {
+        "area": "tenancy",
+        "title": "No team or organisation concept",
+        "now": "Every row belongs to one user through authorId.",
+        "next": "Selling to teams needs an organisation table, a tenant key on posts, and one place that enforces it.",
+        "node": "dat-prisma",
+        "evidence": [
+          {
+            "path": "prisma/schema.prisma",
+            "line": 75
+          }
+        ]
+      },
+      {
+        "area": "team",
+        "title": "No tests and no CI",
+        "now": "Changes are checked by hand. Lint runs on commit only.",
+        "next": "Add CI with a type check and a few end-to-end tests of sign-in, posting and checkout before more people contribute.",
+        "node": "fou-config"
+      },
+      {
+        "area": "operations",
+        "title": "No logs or error tracking",
+        "now": "API errors return a bare 500 and nothing is recorded.",
+        "next": "Add error tracking and structured logs so failures can be seen and traced.",
+        "node": "int-app-api",
+        "evidence": [
+          {
+            "path": "app/api/users/[userId]/route.ts",
+            "line": 48
+          }
+        ]
+      },
+      {
+        "area": "cost",
+        "title": "One usage limit, enforced in one handler",
+        "now": "Free users are capped at 3 posts by a count in the create-post route.",
+        "next": "Rate-limit the API and the public social-card route, which does real work on every request.",
+        "node": "int-app-api",
+        "evidence": [
+          {
+            "path": "app/api/posts/route.ts",
+            "line": 41
+          }
+        ]
+      }
+    ]
+  },
+  "documentation": {
+    "found": [
+      {
+        "kind": "readme",
+        "path": "README.md",
+        "note": "60 lines"
+      },
+      {
+        "kind": "env-example",
+        "path": ".env.example"
+      },
+      {
+        "kind": "license",
+        "path": "LICENSE.md"
+      }
+    ],
+    "missing": [
+      "docs-folder",
+      "api-spec",
+      "architecture",
+      "contributing",
+      "changelog"
+    ]
+  },
+  "onboarding": {
+    "prerequisites": [
+      "Node.js 18",
+      "pnpm",
+      "A MySQL database",
+      "Stripe, Postmark and GitHub OAuth test credentials"
+    ],
+    "run": [
+      {
+        "cmd": "pnpm install",
+        "note": "Install dependencies"
+      },
+      {
+        "cmd": "cp .env.example .env.local",
+        "note": "Then fill in the values"
+      },
+      {
+        "cmd": "pnpm prisma db push",
+        "note": "Create the tables"
+      },
+      {
+        "cmd": "pnpm dev",
+        "note": "Start the dev server on :3000"
+      }
+    ],
+    "env": [
+      {
+        "name": "DATABASE_URL",
+        "purpose": "MySQL connection string used by Prisma.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "fou-config",
+          "dat-prisma"
+        ],
+        "usedIn": [
+          "env.mjs",
+          "prisma/schema.prisma"
+        ]
+      },
+      {
+        "name": "GITHUB_ACCESS_TOKEN",
+        "purpose": "Reads the repo's star count for the marketing page.",
+        "required": false,
+        "secret": true,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "GITHUB_CLIENT_ID",
+        "purpose": "GitHub OAuth app id for sign-in.",
+        "required": true,
+        "secret": false,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "GITHUB_CLIENT_SECRET",
+        "purpose": "GitHub OAuth app secret for sign-in.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "NEXT_PUBLIC_APP_URL",
+        "purpose": "Public base URL, used to build absolute links.",
+        "required": true,
+        "secret": false,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "NEXTAUTH_SECRET",
+        "purpose": "Signs and encrypts session JWTs.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "NEXTAUTH_URL",
+        "purpose": "Canonical URL NextAuth uses for callbacks.",
+        "required": true,
+        "secret": false,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "NODE_ENV",
+        "purpose": "Set by Next.js. Controls Prisma client caching in development.",
+        "required": false,
+        "secret": false,
+        "usedBy": [
+          "exp-components",
+          "log-lib"
+        ],
+        "usedIn": [
+          "components/tailwind-indicator.tsx",
+          "lib/db.ts"
+        ]
+      },
+      {
+        "name": "POSTMARK_ACTIVATION_TEMPLATE",
+        "purpose": "Postmark template id for the first sign-in email.",
+        "required": true,
+        "secret": false,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "POSTMARK_API_TOKEN",
+        "purpose": "Postmark server token for sending login emails.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "POSTMARK_SIGN_IN_TEMPLATE",
+        "purpose": "Postmark template id for returning-user sign-in emails.",
+        "required": true,
+        "secret": false,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "SMTP_FROM",
+        "purpose": "Sender address for login emails.",
+        "required": true,
+        "secret": false,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "STRIPE_API_KEY",
+        "purpose": "Stripe secret key for checkout and the billing portal.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "STRIPE_PRO_MONTHLY_PLAN_ID",
+        "purpose": "Stripe price id of the Pro plan.",
+        "required": true,
+        "secret": false,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      },
+      {
+        "name": "STRIPE_WEBHOOK_SECRET",
+        "purpose": "Verifies that webhook calls really come from Stripe.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "fou-config"
+        ],
+        "usedIn": [
+          "env.mjs"
+        ]
+      }
+    ],
+    "firstRead": [
+      {
+        "path": "README.md",
+        "why": "Scope, features and the archive notice."
+      },
+      {
+        "path": "prisma/schema.prisma",
+        "why": "The whole data model fits on one screen."
+      },
+      {
+        "path": "lib/auth.ts",
+        "why": "How sign-in works and where Postmark and GitHub plug in."
+      },
+      {
+        "path": "middleware.ts",
+        "why": "Which routes need a session."
+      },
+      {
+        "path": "app/api/posts/route.ts",
+        "why": "The pattern every API route follows: session, validate, query by user."
+      },
+      {
+        "path": "env.mjs",
+        "why": "Every environment variable, typed and validated."
+      }
+    ],
+    "gotchas": [
+      "Two auth endpoints exist. pages/api/auth/[...nextauth].ts is the live one. app/api/auth/[...nextauth]/_route.ts is disabled by its underscore.",
+      "API routes return 403, not 401, when there is no session.",
+      "Free users are capped at 3 posts. The check lives in app/api/posts/route.ts, not in the database.",
+      "Blog and docs content is compiled by Contentlayer at build time. Editing MDX needs a dev-server rebuild.",
+      "The upstream repo is archived and targets an early App Router. Expect deprecated Next.js patterns."
+    ],
+    "glossary": [
+      {
+        "term": "Route group",
+        "meaning": "A folder in parentheses like (dashboard). It groups pages under one layout without changing the URL."
+      },
+      {
+        "term": "Pro plan",
+        "meaning": "A user with an active Stripe subscription, decided by getUserSubscriptionPlan in lib/subscription.ts."
+      },
+      {
+        "term": "Magic link",
+        "meaning": "A one-time sign-in URL emailed through Postmark instead of a password."
+      }
+    ]
+  },
+  "flags": [
+    {
+      "severity": "attention",
+      "title": "No tests",
+      "detail": "No test files were found, so changes are verified by hand.",
+      "evidence": []
+    },
+    {
+      "severity": "info",
+      "title": "No CI pipeline",
+      "detail": "Nothing runs checks automatically when code changes.",
+      "evidence": []
+    },
+    {
+      "severity": "attention",
+      "title": "Archived upstream",
+      "detail": "The README says the project is archived, does not reflect current best practice and is not recommended for production.",
+      "evidence": [
+        {
+          "path": "README.md",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "severity": "attention",
+      "title": "OAuth tokens stored in plain text",
+      "detail": "The accounts table keeps GitHub access and refresh tokens unencrypted. Anyone with database access can use them.",
+      "node": "data-mysql",
+      "evidence": [
+        {
+          "path": "prisma/schema.prisma",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "severity": "info",
+      "title": "No way to delete an account",
+      "detail": "Users can rename themselves but cannot export or delete their personal data.",
+      "node": "int-app-api",
+      "evidence": [
+        {
+          "path": "app/api/users/[userId]/route.ts",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "severity": "info",
+      "title": "Plan limit enforced only in the API",
+      "detail": "The free-plan post cap is a count check in one route handler. Any new write path must repeat it.",
+      "node": "int-app-api",
+      "evidence": [
+        {
+          "path": "app/api/posts/route.ts",
+          "line": 41
+        }
+      ]
+    }
+  ],
+  "_hints": {
+    "next": "Run `status` to see what is left. Follow SKILL.md step by step.",
+    "flows": "Add 1-4 flows. Each is a user story that walks through nodes in order. Candidates are the routes below.",
+    "scale": "Add 2-6 scale points. Each has an area, what the code does now, and what would need to change. See references/scaling.md.",
+    "routes": [
+      "PAGE /login  (app/(auth)/login/page.tsx)",
+      "PAGE /register  (app/(auth)/register/page.tsx)",
+      "PAGE /dashboard/billing  (app/(dashboard)/dashboard/billing/page.tsx)",
+      "PAGE /dashboard  (app/(dashboard)/dashboard/page.tsx)",
+      "PAGE /dashboard/settings  (app/(dashboard)/dashboard/settings/page.tsx)",
+      "PAGE /docs/[[...slug]]  (app/(docs)/docs/[[...slug]]/page.tsx)",
+      "PAGE /guides/[...slug]  (app/(docs)/guides/[...slug]/page.tsx)",
+      "PAGE /guides  (app/(docs)/guides/page.tsx)",
+      "PAGE /editor/[postId]  (app/(editor)/editor/[postId]/page.tsx)",
+      "PAGE /[...slug]  (app/(marketing)/[...slug]/page.tsx)",
+      "PAGE /blog/[...slug]  (app/(marketing)/blog/[...slug]/page.tsx)",
+      "PAGE /blog  (app/(marketing)/blog/page.tsx)",
+      "PAGE /  (app/(marketing)/page.tsx)",
+      "PAGE /pricing  (app/(marketing)/pricing/page.tsx)",
+      "GET /api/og  (app/api/og/route.tsx)",
+      "DELETE /api/posts/[postId]  (app/api/posts/[postId]/route.ts)",
+      "PATCH /api/posts/[postId]  (app/api/posts/[postId]/route.ts)",
+      "GET /api/posts  (app/api/posts/route.ts)",
+      "POST /api/posts  (app/api/posts/route.ts)",
+      "PATCH /api/users/[userId]  (app/api/users/[userId]/route.ts)",
+      "GET /api/users/stripe  (app/api/users/stripe/route.ts)",
+      "POST /api/webhooks/stripe  (app/api/webhooks/stripe/route.ts)",
+      "ANY /api/auth/[...nextauth]  (pages/api/auth/[...nextauth].ts)"
+    ]
+  }
+}

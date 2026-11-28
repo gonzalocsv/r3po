@@ -1,0 +1,866 @@
+{
+  "merge": [
+    [
+      "exp-app",
+      "exp-styles"
+    ]
+  ],
+  "rm": [
+    "nodes.log-app",
+    "nodes.ext-smtp-email"
+  ],
+  "set": {
+    "repo.oneLiner": "Example SaaS blog app on Next.js 13: marketing site, docs, a post editor, GitHub and email sign-in, Stripe subscriptions.",
+    "repo.purpose": "Taxonomy is an open source reference app that shows how a full product fits together on the Next.js 13 App Router. Signed-in users write posts in a rich editor and can upgrade to a paid plan. The repo also ships its own marketing pages, blog and documentation, written in MDX.",
+    "repo.audience": "Developers who want a working example to learn from. The upstream project is archived.",
+    "repo.status": "prototype",
+    "nodes.exp-components-ui.name": "UI primitives",
+    "nodes.exp-components-ui.summary": "The design system: buttons, dialogs, inputs, toasts and other building blocks built on Radix UI and Tailwind. Every screen is assembled from these.",
+    "nodes.exp-components.name": "App components",
+    "nodes.exp-components.summary": "Product-specific components: the post editor, navigation, sign-in form, billing form, post list and MDX renderers. Several call the API directly from the browser.",
+    "nodes.exp-components.tags": [
+      "pii"
+    ],
+    "nodes.exp-components.data": [
+      "name",
+      "email",
+      "post content"
+    ],
+    "nodes.exp-app-marketing.name": "Marketing and blog",
+    "nodes.exp-app-marketing.summary": "Public landing page, pricing page and blog. Content comes from MDX files in content/, compiled by Contentlayer.",
+    "nodes.exp-app-marketing.tags": [
+      "public"
+    ],
+    "nodes.exp-app-docs.name": "Docs and guides",
+    "nodes.exp-app-docs.summary": "Public documentation and guides rendered from MDX, with a sidebar, search box and table of contents.",
+    "nodes.exp-app-docs.tags": [
+      "public"
+    ],
+    "nodes.exp-app-dashboard-dashboard.name": "Dashboard",
+    "nodes.exp-app-dashboard-dashboard.summary": "Signed-in area: the list of your posts, billing, and account settings. Pages load data on the server with the current user's id.",
+    "nodes.exp-app-dashboard-dashboard.tags": [
+      "auth",
+      "pii"
+    ],
+    "nodes.exp-app-dashboard-dashboard.data": [
+      "name",
+      "email",
+      "subscription status"
+    ],
+    "nodes.exp-app-auth.name": "Login and register",
+    "nodes.exp-app-auth.summary": "The two public screens where people sign in or create an account, by GitHub or by email magic link.",
+    "nodes.exp-app-auth.tags": [
+      "public",
+      "auth",
+      "pii"
+    ],
+    "nodes.exp-app-auth.data": [
+      "email"
+    ],
+    "nodes.exp-app.name": "App shell and styles",
+    "nodes.exp-app.summary": "Root layout that wraps every page with fonts, theme provider, analytics and toasts, plus the global and MDX stylesheets.",
+    "nodes.exp-other.name": "Post editor",
+    "nodes.exp-other.summary": "The full-screen editor for one post. The page checks that the post belongs to the signed-in user before loading it.",
+    "nodes.exp-other.tags": [
+      "auth"
+    ],
+    "nodes.exp-other.data": [
+      "post content"
+    ],
+    "nodes.int-app-api.name": "REST API",
+    "nodes.int-app-api.summary": "Route handlers for posts, user profile, Stripe checkout and the Stripe webhook, plus social-card image generation. Each handler checks the session itself.",
+    "nodes.int-app-api.tags": [
+      "auth",
+      "payments",
+      "pii"
+    ],
+    "nodes.int-app-api.data": [
+      "name",
+      "email",
+      "post content",
+      "Stripe customer id"
+    ],
+    "nodes.int-root.name": "Auth middleware",
+    "nodes.int-root.summary": "Runs before /dashboard, /editor, /login and /register. Sends signed-out visitors to login and signed-in users away from the login pages.",
+    "nodes.int-root.tags": [
+      "auth"
+    ],
+    "nodes.int-pages-api-auth.name": "NextAuth endpoint",
+    "nodes.int-pages-api-auth.summary": "The /api/auth/* endpoint that NextAuth uses for sign-in, OAuth callbacks and sign-out. All behaviour is configured in lib/auth.ts.",
+    "nodes.int-pages-api-auth.tags": [
+      "auth",
+      "public"
+    ],
+    "nodes.log-lib.name": "Core library",
+    "nodes.log-lib.summary": "Shared server logic: NextAuth configuration, the Prisma client, session lookup, the Stripe client and the check for whether a user is on the Pro plan.",
+    "nodes.log-lib.tags": [
+      "auth",
+      "payments",
+      "pii"
+    ],
+    "nodes.log-lib.data": [
+      "email",
+      "name",
+      "subscription status"
+    ],
+    "nodes.log-lib-validations.name": "Input validation",
+    "nodes.log-lib-validations.summary": "Zod schemas that validate form and API input for sign-in, posts, user names and the social-card image.",
+    "nodes.dat-prisma.name": "Prisma schema",
+    "nodes.dat-prisma.summary": "Defines five tables: users, accounts, sessions, verification tokens and posts, plus the SQL migrations that create them.",
+    "nodes.dat-prisma.tags": [
+      "pii"
+    ],
+    "nodes.dat-prisma.data": [
+      "name",
+      "email",
+      "avatar URL",
+      "OAuth tokens"
+    ],
+    "nodes.data-mysql.name": "MySQL (PlanetScale)",
+    "nodes.data-mysql.summary": "The only database. Holds user profiles, linked OAuth accounts, Stripe subscription ids and every post.",
+    "nodes.data-mysql.tags": [
+      "pii"
+    ],
+    "nodes.data-mysql.data": [
+      "name",
+      "email",
+      "avatar URL",
+      "OAuth tokens",
+      "post content",
+      "Stripe customer id"
+    ],
+    "nodes.ext-vercel-analytics.summary": "Page-view analytics loaded in the root layout. Receives page URLs and anonymous visit data.",
+    "nodes.ext-vercel-analytics.data": [
+      "page views"
+    ],
+    "nodes.ext-postmark.summary": "Sends the sign-in and account activation emails. Receives the user's email address and a one-time login link.",
+    "nodes.ext-postmark.tags": [
+      "pii"
+    ],
+    "nodes.ext-postmark.data": [
+      "email"
+    ],
+    "nodes.ext-stripe.summary": "Handles checkout, the billing portal and subscription events. Card details never touch this app.",
+    "nodes.ext-stripe.tags": [
+      "payments",
+      "pii"
+    ],
+    "nodes.ext-stripe.data": [
+      "email",
+      "user id"
+    ],
+    "nodes.fou-config.summary": "Typed environment variables (env.mjs), site and navigation config, Tailwind, Contentlayer and Next.js settings. No tests or CI live here.",
+    "policies.pii": {
+      "level": "attention",
+      "answer": "Stores name, email, avatar URL and OAuth tokens for every user",
+      "detail": "Personal data lives in the users and accounts tables. Email addresses are also sent to Postmark for login emails and to Stripe at checkout. There is no data export or deletion feature.",
+      "evidence": [
+        {
+          "path": "prisma/schema.prisma",
+          "line": 45,
+          "note": "User model: name, email, image"
+        },
+        {
+          "path": "prisma/schema.prisma",
+          "line": 19,
+          "note": "Account model: refresh_token, access_token"
+        },
+        {
+          "path": "lib/auth.ts",
+          "line": 29,
+          "note": "email passed to Postmark"
+        }
+      ],
+      "nodes": [
+        "data-mysql",
+        "dat-prisma",
+        "log-lib",
+        "int-app-api",
+        "ext-postmark",
+        "ext-stripe"
+      ]
+    },
+    "policies.sensitive": {
+      "level": "na",
+      "answer": "No health, financial or biometric data. Cards stay in Stripe",
+      "detail": "Payment details are entered on Stripe-hosted pages. The app stores only Stripe customer and subscription ids.",
+      "evidence": [
+        {
+          "path": "prisma/schema.prisma",
+          "line": 45,
+          "note": "only Stripe ids on the User model"
+        }
+      ]
+    },
+    "policies.auth": {
+      "level": "ok",
+      "answer": "NextAuth: GitHub OAuth or email magic link, JWT sessions",
+      "detail": "Middleware protects /dashboard and /editor. API routes call getServerSession themselves. Marketing, blog and docs are public.",
+      "evidence": [
+        {
+          "path": "lib/auth.ts",
+          "line": 25,
+          "note": "GitHub and email providers"
+        },
+        {
+          "path": "lib/auth.ts",
+          "line": 19,
+          "note": "session strategy jwt"
+        },
+        {
+          "path": "middleware.ts",
+          "line": 5,
+          "note": "withAuth guard and route matcher"
+        }
+      ],
+      "nodes": [
+        "int-root",
+        "int-pages-api-auth",
+        "log-lib",
+        "exp-app-auth"
+      ]
+    },
+    "policies.authz": {
+      "level": "ok",
+      "answer": "No roles. Each user can only read and change their own records",
+      "detail": "Ownership is checked per request by comparing the session user id with the post author or the user id in the URL.",
+      "evidence": [
+        {
+          "path": "app/api/posts/[postId]/route.ts",
+          "line": 83,
+          "note": "verifyCurrentUserHasAccessToPost"
+        },
+        {
+          "path": "app/api/users/[userId]/route.ts",
+          "line": 23,
+          "note": "userId must match session"
+        }
+      ]
+    },
+    "policies.tenancy": {
+      "level": "ok",
+      "model": "per-user",
+      "answer": "Not multi-tenant. Rows are scoped to one user by authorId",
+      "detail": "There is no organisation or workspace concept. Adding teams would need a new table and a tenant key on posts.",
+      "evidence": [
+        {
+          "path": "prisma/schema.prisma",
+          "line": 75,
+          "note": "Post.authorId is the only ownership key"
+        },
+        {
+          "path": "app/api/posts/route.ts",
+          "line": 14,
+          "note": "queries filter by authorId"
+        }
+      ]
+    },
+    "policies.crypto": {
+      "level": "attention",
+      "answer": "Signed JWT sessions and verified Stripe webhooks. OAuth tokens stored as plain text",
+      "detail": "No custom cryptography. NextAuth signs sessions with NEXTAUTH_SECRET. The accounts table keeps provider access and refresh tokens unencrypted, which is the NextAuth default.",
+      "evidence": [
+        {
+          "path": "app/api/webhooks/stripe/route.ts",
+          "line": 15,
+          "note": "stripe.webhooks.constructEvent verifies the signature"
+        },
+        {
+          "path": "prisma/schema.prisma",
+          "line": 19,
+          "note": "refresh_token and access_token as text"
+        }
+      ]
+    },
+    "policies.logging": {
+      "level": "attention",
+      "answer": "No logging or error tracking. API errors return a bare 500",
+      "detail": "Nothing is logged, so no personal data leaks into logs, but failures in production would be invisible.",
+      "evidence": [
+        {
+          "path": "app/api/users/[userId]/route.ts",
+          "line": 48,
+          "note": "catch block returns 500 with no log"
+        }
+      ]
+    },
+    "policies.tests.detail": "ESLint and Prettier run on commit through Husky. There are no unit, integration or end-to-end tests.",
+    "policies.delivery": {
+      "level": "attention",
+      "answer": "No CI. Designed for Vercel, with no deploy config in the repo",
+      "detail": "The README describes deploying on Vercel. Nothing in the repo builds or checks a change automatically.",
+      "evidence": [
+        {
+          "path": "README.md",
+          "note": "deployment notes"
+        }
+      ]
+    },
+    "onboarding.prerequisites": [
+      "Node.js 18",
+      "pnpm",
+      "A MySQL database",
+      "Stripe, Postmark and GitHub OAuth test credentials"
+    ],
+    "onboarding.run": [
+      {
+        "cmd": "pnpm install",
+        "note": "Install dependencies"
+      },
+      {
+        "cmd": "cp .env.example .env.local",
+        "note": "Then fill in the values"
+      },
+      {
+        "cmd": "pnpm prisma db push",
+        "note": "Create the tables"
+      },
+      {
+        "cmd": "pnpm dev",
+        "note": "Start the dev server on :3000"
+      }
+    ],
+    "onboarding.firstRead": [
+      {
+        "path": "README.md",
+        "why": "Scope, features and the archive notice."
+      },
+      {
+        "path": "prisma/schema.prisma",
+        "why": "The whole data model fits on one screen."
+      },
+      {
+        "path": "lib/auth.ts",
+        "why": "How sign-in works and where Postmark and GitHub plug in."
+      },
+      {
+        "path": "middleware.ts",
+        "why": "Which routes need a session."
+      },
+      {
+        "path": "app/api/posts/route.ts",
+        "why": "The pattern every API route follows: session, validate, query by user."
+      },
+      {
+        "path": "env.mjs",
+        "why": "Every environment variable, typed and validated."
+      }
+    ],
+    "onboarding.env[DATABASE_URL].purpose": "MySQL connection string used by Prisma.",
+    "onboarding.env[GITHUB_ACCESS_TOKEN].purpose": "Reads the repo's star count for the marketing page.",
+    "onboarding.env[GITHUB_ACCESS_TOKEN].required": false,
+    "onboarding.env[GITHUB_CLIENT_ID].purpose": "GitHub OAuth app id for sign-in.",
+    "onboarding.env[GITHUB_CLIENT_ID].secret": false,
+    "onboarding.env[GITHUB_CLIENT_SECRET].purpose": "GitHub OAuth app secret for sign-in.",
+    "onboarding.env[NEXT_PUBLIC_APP_URL].purpose": "Public base URL, used to build absolute links.",
+    "onboarding.env[NEXT_PUBLIC_APP_URL].secret": false,
+    "onboarding.env[NEXTAUTH_SECRET].purpose": "Signs and encrypts session JWTs.",
+    "onboarding.env[NEXTAUTH_URL].purpose": "Canonical URL NextAuth uses for callbacks.",
+    "onboarding.env[NEXTAUTH_URL].secret": false,
+    "onboarding.env[NODE_ENV].purpose": "Set by Next.js. Controls Prisma client caching in development.",
+    "onboarding.env[NODE_ENV].required": false,
+    "onboarding.env[POSTMARK_ACTIVATION_TEMPLATE].purpose": "Postmark template id for the first sign-in email.",
+    "onboarding.env[POSTMARK_API_TOKEN].purpose": "Postmark server token for sending login emails.",
+    "onboarding.env[POSTMARK_SIGN_IN_TEMPLATE].purpose": "Postmark template id for returning-user sign-in emails.",
+    "onboarding.env[SMTP_FROM].purpose": "Sender address for login emails.",
+    "onboarding.env[STRIPE_API_KEY].purpose": "Stripe secret key for checkout and the billing portal.",
+    "onboarding.env[STRIPE_PRO_MONTHLY_PLAN_ID].purpose": "Stripe price id of the Pro plan.",
+    "onboarding.env[STRIPE_PRO_MONTHLY_PLAN_ID].secret": false,
+    "onboarding.env[STRIPE_WEBHOOK_SECRET].purpose": "Verifies that webhook calls really come from Stripe.",
+    "onboarding.gotchas": [
+      "Two auth endpoints exist. pages/api/auth/[...nextauth].ts is the live one. app/api/auth/[...nextauth]/_route.ts is disabled by its underscore.",
+      "API routes return 403, not 401, when there is no session.",
+      "Free users are capped at 3 posts. The check lives in app/api/posts/route.ts, not in the database.",
+      "Blog and docs content is compiled by Contentlayer at build time. Editing MDX needs a dev-server rebuild.",
+      "The upstream repo is archived and targets an early App Router. Expect deprecated Next.js patterns."
+    ],
+    "onboarding.glossary": [
+      {
+        "term": "Route group",
+        "meaning": "A folder in parentheses like (dashboard). It groups pages under one layout without changing the URL."
+      },
+      {
+        "term": "Pro plan",
+        "meaning": "A user with an active Stripe subscription, decided by getUserSubscriptionPlan in lib/subscription.ts."
+      },
+      {
+        "term": "Magic link",
+        "meaning": "A one-time sign-in URL emailed through Postmark instead of a password."
+      }
+    ],
+    "nodes.exp-components-ui.does": [
+      "Provides the buttons, inputs, dialogs, menus and toasts used on every screen",
+      "Wraps Radix UI primitives in Tailwind styles",
+      "Holds no data and makes no network calls"
+    ],
+    "nodes.exp-components.does": [
+      "Renders the block editor and saves posts through the API",
+      "Shows the sign-in form and starts GitHub or email sign-in",
+      "Creates and deletes posts from the dashboard",
+      "Opens Stripe checkout or the billing portal",
+      "Renders MDX content for the docs and the blog"
+    ],
+    "nodes.exp-app-marketing.does": [
+      "Shows the landing page with the repo's GitHub star count",
+      "Lists blog posts and renders each one from MDX",
+      "Shows the pricing page"
+    ],
+    "nodes.exp-app-docs.does": [
+      "Renders documentation pages from MDX files",
+      "Builds the sidebar and the table of contents",
+      "Lists the guides"
+    ],
+    "nodes.exp-app-dashboard-dashboard.does": [
+      "Lists the signed-in user's posts",
+      "Shows the current plan and the billing controls",
+      "Lets the user change their display name",
+      "Redirects to login when there is no session"
+    ],
+    "nodes.exp-app-auth.does": [
+      "Shows the login and register screens",
+      "Hands the email or GitHub choice to NextAuth"
+    ],
+    "nodes.exp-app.does": [
+      "Wraps every page with fonts, theme and toasts",
+      "Loads Vercel Analytics",
+      "Defines the global and MDX styles"
+    ],
+    "nodes.exp-other.does": [
+      "Loads one post after checking it belongs to the user",
+      "Shows a not-found screen for other people's posts",
+      "Hosts the Editor component full screen"
+    ],
+    "nodes.int-app-api.does": [
+      "Creates, lists, updates and deletes posts for the signed-in user",
+      "Stops free users at 3 posts",
+      "Updates the user's display name",
+      "Opens Stripe checkout or the billing portal",
+      "Receives Stripe webhooks and records the subscription",
+      "Draws social card images"
+    ],
+    "nodes.int-root.does": [
+      "Redirects signed-out visitors from /dashboard and /editor to /login",
+      "Sends signed-in users away from /login and /register"
+    ],
+    "nodes.int-pages-api-auth.does": [
+      "Serves every /api/auth request through NextAuth"
+    ],
+    "nodes.log-lib.does": [
+      "Configures NextAuth with GitHub and email sign-in",
+      "Sends login emails through Postmark",
+      "Creates the shared Prisma client",
+      "Works out whether a user is on the Pro plan",
+      "Creates the Stripe client"
+    ],
+    "nodes.log-lib-validations.does": [
+      "Validates post titles and content",
+      "Validates the sign-in email and the user name",
+      "Validates social card parameters"
+    ],
+    "repo.highlights": [
+      "One Next.js app holds everything: the marketing site, the docs, the dashboard and the API.",
+      "All state lives in one MySQL database, reached through a single Prisma client in lib/db.ts.",
+      "Sign-in is NextAuth with GitHub or an email link. There are no passwords.",
+      "Every API route checks the session itself. There is no shared guard in front of the API.",
+      "Data is scoped per user, not per team, and the upstream project is archived."
+    ],
+    "policies.docs": {
+      "level": "attention",
+      "answer": "README covers features and local setup. Nothing on architecture, API or data",
+      "detail": "The README lists features, a roadmap and four commands to run the app locally. Nothing explains how the parts fit together, what the API routes are or what the database holds. The documents R3po wrote fill those gaps.",
+      "evidence": [
+        {
+          "path": "README.md",
+          "note": "features and run-locally section"
+        },
+        {
+          "path": ".env.example",
+          "note": "lists every setting"
+        }
+      ]
+    },
+    "scale.summary": "It runs as stateless serverless functions, so more traffic is the easy part. The first limits are in the data layer and in how changes are checked before release."
+  },
+  "add": {
+    "nodes": [
+      {
+        "id": "ext-github",
+        "name": "GitHub OAuth",
+        "layer": "external",
+        "kind": "external",
+        "summary": "Identity provider for the Sign in with GitHub button. Returns the user's name, email and avatar.",
+        "paths": [
+          "lib/auth.ts"
+        ],
+        "loc": 0,
+        "files": [],
+        "tags": [
+          "auth",
+          "pii"
+        ],
+        "data": [
+          "name",
+          "email",
+          "avatar URL"
+        ]
+      }
+    ],
+    "flows": [
+      {
+        "id": "magic-link",
+        "name": "Sign in with an email link",
+        "summary": "A new visitor gets into the dashboard without a password.",
+        "steps": [
+          {
+            "node": "exp-app-auth",
+            "note": "The visitor types their email on /login and submits the form."
+          },
+          {
+            "node": "int-pages-api-auth",
+            "note": "NextAuth receives the request and creates a one-time verification token."
+          },
+          {
+            "node": "log-lib",
+            "note": "lib/auth.ts picks the activation or sign-in template depending on whether the email is verified."
+          },
+          {
+            "node": "ext-postmark",
+            "note": "Postmark emails the magic link to the visitor."
+          },
+          {
+            "node": "data-mysql",
+            "note": "Clicking the link creates the user row and consumes the token."
+          },
+          {
+            "node": "int-root",
+            "note": "The middleware now sees a session token and lets the request through."
+          },
+          {
+            "node": "exp-app-dashboard-dashboard",
+            "note": "The dashboard loads the user's posts on the server."
+          }
+        ]
+      },
+      {
+        "id": "write-post",
+        "name": "Write and save a post",
+        "summary": "The core loop of the product.",
+        "steps": [
+          {
+            "node": "exp-app-dashboard-dashboard",
+            "note": "The user clicks New post. The browser calls POST /api/posts."
+          },
+          {
+            "node": "int-app-api",
+            "note": "The handler checks the session and the 3-post limit for free users, then creates the row."
+          },
+          {
+            "node": "exp-other",
+            "note": "The editor page opens after confirming that the post belongs to this user."
+          },
+          {
+            "node": "exp-components",
+            "note": "The Editor component collects the title and block content and sends PATCH /api/posts/:id on save."
+          },
+          {
+            "node": "log-lib-validations",
+            "note": "The request body is validated with the post Zod schema."
+          },
+          {
+            "node": "data-mysql",
+            "note": "Prisma updates the post, filtered by author id."
+          }
+        ]
+      },
+      {
+        "id": "upgrade",
+        "name": "Upgrade to Pro",
+        "summary": "How money and subscription state move between the app and Stripe.",
+        "steps": [
+          {
+            "node": "exp-app-dashboard-dashboard",
+            "note": "On the billing page the user clicks Upgrade."
+          },
+          {
+            "node": "int-app-api",
+            "note": "GET /api/users/stripe creates a Stripe Checkout session with the user's id and email."
+          },
+          {
+            "node": "ext-stripe",
+            "note": "The user pays on Stripe's hosted page. Stripe then calls the webhook."
+          },
+          {
+            "node": "int-app-api",
+            "note": "POST /api/webhooks/stripe verifies the signature and reads the subscription."
+          },
+          {
+            "node": "data-mysql",
+            "note": "The user row gets the Stripe customer id, subscription id and period end."
+          },
+          {
+            "node": "log-lib",
+            "note": "getUserSubscriptionPlan now reports the user as Pro everywhere."
+          }
+        ]
+      }
+    ],
+    "flags": [
+      {
+        "severity": "attention",
+        "title": "Archived upstream",
+        "detail": "The README says the project is archived, does not reflect current best practice and is not recommended for production.",
+        "evidence": [
+          {
+            "path": "README.md",
+            "line": 2
+          }
+        ]
+      },
+      {
+        "severity": "attention",
+        "title": "OAuth tokens stored in plain text",
+        "detail": "The accounts table keeps GitHub access and refresh tokens unencrypted. Anyone with database access can use them.",
+        "node": "data-mysql",
+        "evidence": [
+          {
+            "path": "prisma/schema.prisma",
+            "line": 19
+          }
+        ]
+      },
+      {
+        "severity": "info",
+        "title": "No way to delete an account",
+        "detail": "Users can rename themselves but cannot export or delete their personal data.",
+        "node": "int-app-api",
+        "evidence": [
+          {
+            "path": "app/api/users/[userId]/route.ts",
+            "line": 14
+          }
+        ]
+      },
+      {
+        "severity": "info",
+        "title": "Plan limit enforced only in the API",
+        "detail": "The free-plan post cap is a count check in one route handler. Any new write path must repeat it.",
+        "node": "int-app-api",
+        "evidence": [
+          {
+            "path": "app/api/posts/route.ts",
+            "line": 41
+          }
+        ]
+      }
+    ],
+    "scale.points": [
+      {
+        "area": "traffic",
+        "title": "Request handling keeps no state",
+        "now": "Sessions are signed JWTs and nothing is held in server memory, so more instances can be added freely.",
+        "next": "Nothing to change until the database becomes the bottleneck.",
+        "node": "log-lib",
+        "evidence": [
+          {
+            "path": "lib/auth.ts",
+            "line": 19
+          }
+        ]
+      },
+      {
+        "area": "data",
+        "title": "Post lists are not paginated",
+        "now": "GET /api/posts and the dashboard load every post a user owns in one query.",
+        "next": "Add a limit and cursor pagination before users have hundreds of posts.",
+        "node": "int-app-api",
+        "evidence": [
+          {
+            "path": "app/api/posts/route.ts",
+            "line": 23
+          }
+        ]
+      },
+      {
+        "area": "data",
+        "title": "One database client per function instance",
+        "now": "Each serverless instance creates its own Prisma client and its own connections.",
+        "next": "Move to pooled connections or a serverless driver as concurrent instances grow.",
+        "node": "data-mysql",
+        "evidence": [
+          {
+            "path": "lib/db.ts",
+            "line": 10
+          }
+        ]
+      },
+      {
+        "area": "tenancy",
+        "title": "No team or organisation concept",
+        "now": "Every row belongs to one user through authorId.",
+        "next": "Selling to teams needs an organisation table, a tenant key on posts, and one place that enforces it.",
+        "node": "dat-prisma",
+        "evidence": [
+          {
+            "path": "prisma/schema.prisma",
+            "line": 75
+          }
+        ]
+      },
+      {
+        "area": "team",
+        "title": "No tests and no CI",
+        "now": "Changes are checked by hand. Lint runs on commit only.",
+        "next": "Add CI with a type check and a few end-to-end tests of sign-in, posting and checkout before more people contribute.",
+        "node": "fou-config"
+      },
+      {
+        "area": "operations",
+        "title": "No logs or error tracking",
+        "now": "API errors return a bare 500 and nothing is recorded.",
+        "next": "Add error tracking and structured logs so failures can be seen and traced.",
+        "node": "int-app-api",
+        "evidence": [
+          {
+            "path": "app/api/users/[userId]/route.ts",
+            "line": 48
+          }
+        ]
+      },
+      {
+        "area": "cost",
+        "title": "One usage limit, enforced in one handler",
+        "now": "Free users are capped at 3 posts by a count in the create-post route.",
+        "next": "Rate-limit the API and the public social-card route, which does real work on every request.",
+        "node": "int-app-api",
+        "evidence": [
+          {
+            "path": "app/api/posts/route.ts",
+            "line": 41
+          }
+        ]
+      }
+    ]
+  },
+  "link": [
+    {
+      "from": "log-lib",
+      "to": "ext-github",
+      "kind": "authenticates",
+      "label": "Sign in with GitHub",
+      "data": [
+        "name",
+        "email",
+        "avatar URL"
+      ]
+    },
+    {
+      "from": "int-root",
+      "to": "exp-app-dashboard-dashboard",
+      "kind": "authenticates",
+      "label": "guards /dashboard"
+    },
+    {
+      "from": "int-root",
+      "to": "exp-other",
+      "kind": "authenticates",
+      "label": "guards /editor"
+    },
+    {
+      "from": "int-pages-api-auth",
+      "to": "log-lib",
+      "kind": "calls",
+      "label": "authOptions"
+    },
+    {
+      "from": "exp-components",
+      "to": "int-app-api",
+      "kind": "calls",
+      "label": "fetch from the browser",
+      "data": [
+        "name",
+        "post content"
+      ]
+    },
+    {
+      "from": "exp-app-auth",
+      "to": "int-pages-api-auth",
+      "kind": "calls",
+      "label": "signIn()"
+    },
+    {
+      "from": "int-app-api",
+      "to": "data-mysql",
+      "kind": "reads-writes",
+      "label": "through lib/db",
+      "data": [
+        "name",
+        "email"
+      ]
+    },
+    {
+      "from": "int-app-api",
+      "to": "ext-stripe",
+      "kind": "calls",
+      "label": "checkout, portal, webhook",
+      "data": [
+        "email"
+      ]
+    },
+    {
+      "from": "log-lib",
+      "to": "ext-postmark",
+      "kind": "sends",
+      "label": "login emails",
+      "data": [
+        "email"
+      ]
+    },
+    {
+      "from": "log-lib",
+      "to": "data-mysql",
+      "kind": "reads-writes",
+      "label": "Prisma client",
+      "data": [
+        "email",
+        "OAuth tokens"
+      ]
+    }
+  ],
+  "access": [
+    [
+      "int-app-api",
+      "*",
+      "signed-in"
+    ],
+    [
+      "int-app-api",
+      "POST /api/webhooks/stripe",
+      "key",
+      "Called by Stripe. The signature is verified before anything is read."
+    ],
+    [
+      "int-app-api",
+      "GET /api/og",
+      "public",
+      "Draws the social card image for a page."
+    ],
+    [
+      "int-app-api",
+      "POST /api/posts",
+      "signed-in",
+      "Creates a post. Free users are capped at 3."
+    ],
+    [
+      "int-app-api",
+      "GET /api/users/stripe",
+      "signed-in",
+      "Returns a Stripe checkout or billing portal URL."
+    ],
+    [
+      "int-pages-api-auth",
+      "*",
+      "public",
+      "Sign-in, OAuth callbacks and sign-out, handled by NextAuth."
+    ]
+  ]
+}

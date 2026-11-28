@@ -1,0 +1,1569 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:r3po:passport:0.1",
+  "title": "Repo Atlas passport",
+  "type": "object",
+  "required": [
+    "r3po",
+    "repo",
+    "stack",
+    "nodes",
+    "links",
+    "policies",
+    "flows",
+    "scale",
+    "onboarding",
+    "flags"
+  ],
+  "properties": {
+    "r3po": {
+      "const": "0.1"
+    },
+    "repo": {
+      "type": "object",
+      "required": [
+        "name",
+        "oneLiner",
+        "purpose",
+        "audience",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "generatedAt": {
+          "type": "string"
+        },
+        "generatedBy": {
+          "type": "string"
+        },
+        "oneLiner": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "highlights": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "string",
+            "maxLength": 170
+          }
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "audience": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "prototype",
+            "internal",
+            "production",
+            "unknown"
+          ]
+        },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "files": {
+              "type": "integer"
+            },
+            "loc": {
+              "type": "integer"
+            },
+            "languages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "loc": {
+                    "type": "integer"
+                  },
+                  "share": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "commits": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "contributors": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "aiCommitShare": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "lastCommit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "stack": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "category"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "language",
+              "framework",
+              "ui",
+              "styling",
+              "database",
+              "orm",
+              "auth",
+              "payments",
+              "ai",
+              "email",
+              "storage",
+              "analytics",
+              "monitoring",
+              "queue",
+              "api",
+              "testing",
+              "tooling",
+              "infra"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "layer",
+          "kind",
+          "summary",
+          "paths"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "layer": {
+            "enum": [
+              "experience",
+              "interface",
+              "logic",
+              "data",
+              "external",
+              "foundation"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "ui",
+              "entry",
+              "service",
+              "job",
+              "ai",
+              "datastore",
+              "schema",
+              "external",
+              "config",
+              "test",
+              "tooling"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 360
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "loc": {
+            "type": "integer"
+          },
+          "fileCount": {
+            "type": "integer"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "loc": {
+                  "type": "integer"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "symbols": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "line": {
+                        "type": "integer"
+                      },
+                      "summary": {
+                        "type": "string"
+                      },
+                      "uses": {
+                        "type": "integer"
+                      },
+                      "usedIn": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "path"
+                          ],
+                          "properties": {
+                            "path": {
+                              "type": "string"
+                            },
+                            "line": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "pii",
+                "sensitive",
+                "auth",
+                "tenant",
+                "secrets",
+                "ai",
+                "public",
+                "payments"
+              ]
+            }
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "does": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "maxLength": 140
+            }
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "method",
+                "path"
+              ],
+              "properties": {
+                "method": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "access": {
+                  "enum": [
+                    "public",
+                    "signed-in",
+                    "role",
+                    "key",
+                    "unknown"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "kind"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "button",
+                    "form",
+                    "link",
+                    "command"
+                  ]
+                },
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer"
+                },
+                "handler": {
+                  "type": "string"
+                },
+                "does": {
+                  "type": "string"
+                },
+                "triggers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "target"
+                    ],
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "api",
+                          "function",
+                          "navigate",
+                          "auth",
+                          "external"
+                        ]
+                      },
+                      "target": {
+                        "type": "string"
+                      },
+                      "node": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "fields"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "personal": {
+                        "type": "boolean"
+                      },
+                      "secret": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "kind"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "calls",
+              "renders",
+              "reads",
+              "writes",
+              "reads-writes",
+              "sends",
+              "authenticates",
+              "triggers",
+              "configures",
+              "tests"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "weight": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "policies": {
+      "type": "object",
+      "required": [
+        "pii",
+        "sensitive",
+        "auth",
+        "authz",
+        "tenancy",
+        "secrets",
+        "crypto",
+        "ai",
+        "logging",
+        "tests",
+        "delivery",
+        "deps",
+        "docs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pii": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Does it store or process personal data (PII)?"
+        },
+        "sensitive": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Does it handle health (PHI), financial, biometric or children's data?"
+        },
+        "auth": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "How do users prove who they are?"
+        },
+        "authz": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "How is access to data and actions restricted?"
+        },
+        "tenancy": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "model": {
+              "enum": [
+                "single-tenant",
+                "multi-tenant",
+                "per-user",
+                "none",
+                "unknown"
+              ]
+            }
+          },
+          "description": "Is it meant to serve multiple tenants, and are they isolated?"
+        },
+        "secrets": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "How are keys and credentials handled?"
+        },
+        "crypto": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "What is hashed or encrypted, and with what?"
+        },
+        "ai": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Does it call AI models, and what data is sent to them?"
+        },
+        "logging": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "What is logged, and could logs contain personal data?"
+        },
+        "tests": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "What is tested, and how?"
+        },
+        "delivery": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "How does code reach production (CI/CD, hosting)?"
+        },
+        "deps": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Are dependencies pinned and maintained?"
+        },
+        "docs": {
+          "type": "object",
+          "required": [
+            "level",
+            "answer"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "ok",
+                "attention",
+                "risk",
+                "unknown",
+                "na"
+              ]
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 90
+            },
+            "detail": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Is it documented well enough for a new person to start?"
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "node",
+                "note"
+              ],
+              "properties": {
+                "node": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "onboarding": {
+      "type": "object",
+      "required": [
+        "run"
+      ],
+      "properties": {
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "run": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "cmd"
+            ],
+            "properties": {
+              "cmd": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "purpose"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "secret": {
+                "type": "boolean"
+              },
+              "usedBy": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "usedIn": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "firstRead": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "why"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "gotchas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "glossary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "term",
+              "meaning"
+            ],
+            "properties": {
+              "term": {
+                "type": "string"
+              },
+              "meaning": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "scale": {
+      "type": "object",
+      "required": [
+        "summary",
+        "points"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "area",
+              "title",
+              "now",
+              "next"
+            ],
+            "properties": {
+              "area": {
+                "enum": [
+                  "traffic",
+                  "data",
+                  "tenancy",
+                  "team",
+                  "cost",
+                  "operations"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 70
+              },
+              "now": {
+                "type": "string"
+              },
+              "next": {
+                "type": "string"
+              },
+              "node": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "path"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "documentation": {
+      "type": "object",
+      "properties": {
+        "found": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "path"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "readme",
+                  "docs-folder",
+                  "api-spec",
+                  "architecture",
+                  "contributing",
+                  "changelog",
+                  "env-example",
+                  "license"
+                ]
+              },
+              "path": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "readme",
+              "docs-folder",
+              "api-spec",
+              "architecture",
+              "contributing",
+              "changelog",
+              "env-example",
+              "license"
+            ]
+          }
+        }
+      }
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "severity",
+          "title"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "info",
+              "attention",
+              "risk"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "node": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

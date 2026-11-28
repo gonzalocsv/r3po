@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__R3PO_TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* R3po viewer.
+   Idea: an architect's model on a drafting table. The chrome is ink on paper and stays quiet;
+   colour belongs to the model. One rail to choose what to read, one sheet to read it, the rest is the model. */
+:root {
+  color-scheme: light;
+  --paper: #eef0f3; --paper-2: #e2e6ea; --sheet: #ffffff; --wash: #f4f5f7;
+  --ink: #14171b; --ink-2: #474e58; --ink-3: #7b838e; --rule: #e1e5ea; --rule-2: #c9cfd6;
+  --fine: #18794e; --look: #b46a00; --problem: #c8102e; --unknown: #7b838e; --personal: #c81e93;
+  --sans: "Schibsted Grotesk", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --rail: 252px; --panel: 468px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+code, .mono { font: 12.5px/1.5 var(--mono); overflow-wrap: anywhere; }
+#app { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); height: 100%; }
+
+/* ---- rail */
+#rail { background: var(--sheet); border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 20px; padding: 16px 14px 14px; overflow-y: auto; min-height: 0; }
+.norail #app { grid-template-columns: 0 minmax(0, 1fr); } .norail #rail { display: none; }
+#menu { display: none; } .norail #menu { display: block; }
+.brand { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 8px; }
+.brand b { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+.brand svg { width: 18px; height: 18px; }
+.brand button { font-size: 12.5px; color: var(--ink-3); padding: 4px 8px; border-radius: 6px; } .brand button:hover { background: var(--wash); color: var(--ink); }
+.title { padding: 14px 8px 0; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--rule); }
+.title small { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.title h1 { font-size: 26px; line-height: 1.05; font-weight: 800; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.title p { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+#strip { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 10px 8px; border-radius: 8px; border: 1px solid var(--rule); }
+#strip:hover { border-color: var(--rule-2); background: var(--wash); }
+#strip .sq { display: flex; gap: 3px; } #strip .sq i { flex: 1; height: 8px; border-radius: 2px; background: var(--c); }
+#strip span { font-size: 12.5px; color: var(--ink-2); display: flex; justify-content: space-between; } #strip span b { font-weight: 600; color: var(--ink); }
+.find { position: relative; }
+.find input { width: 100%; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--sheet); font-size: 14px; }
+.find input::placeholder { color: var(--ink-3); }
+#results { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: min(380px, calc(100vw - 32px)); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 10px; box-shadow: 0 18px 40px #14171b24; display: none; overflow: hidden; }
+#results button { display: block; width: 100%; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
+#results button:last-child { border-bottom: 0; }
+#results button:hover, #results button:focus-visible { background: var(--wash); }
+#results b { display: block; font-weight: 600; } #results small { display: block; color: var(--ink-3); font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+nav { display: flex; flex-direction: column; gap: 14px; }
+nav h2 { font-size: 11.5px; font-weight: 600; letter-spacing: .03em; color: var(--ink-3); padding: 0 8px 5px; }
+nav button { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; width: 100%; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; font-size: 14.5px; font-weight: 500; color: var(--ink-2); }
+nav button svg { width: 16px; height: 16px; opacity: .8; }
+nav button:hover { background: var(--wash); color: var(--ink); }
+nav button[aria-current="page"] { background: var(--ink); color: #fff; } nav button[aria-current="page"] svg { opacity: 1; }
+nav button span { font-size: 12.5px; font-variant-numeric: tabular-nums; opacity: .55; font-weight: 400; }
+.foot { margin-top: auto; padding: 10px 8px 0; border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+
+/* ---- stage */
+#stage { position: relative; overflow: hidden; min-height: 0; }
+#model { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #f6f7f9 0%, var(--paper) 45%, var(--paper-2) 100%); }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#gl.drag { cursor: grabbing; } #gl.hot { cursor: pointer; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; background: #ffffffeb; border: 1px solid var(--rule-2); font-size: 12.5px; font-weight: 500; line-height: 1.4; white-space: nowrap; will-change: transform; transition: opacity .2s; }
+.lbl em { font-style: normal; font-weight: 700; font-size: 11px; background: var(--ink); color: #fff; border-radius: 50%; width: 17px; height: 17px; display: grid; place-items: center; margin-left: -3px; }
+.lbl.sel { background: var(--ink); color: #fff; border-color: var(--ink); z-index: 3; } .lbl.sel em { background: #fff; color: var(--ink); }
+.lbl.dim { opacity: .28; } .lbl.off { opacity: 0; }
+.ltag { position: absolute; left: 0; top: 0; text-align: right; white-space: nowrap; font-size: 13px; font-weight: 700; line-height: 1.2; color: var(--c); will-change: transform; transition: opacity .2s; }
+.ltag small { display: block; font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+#tip { position: absolute; z-index: 5; max-width: 300px; pointer-events: none; padding: 9px 12px; border-radius: 9px; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.4; display: none; }
+#tip b { display: block; font-weight: 600; } #tip span { opacity: .75; }
+.bar { position: absolute; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 4px; max-width: calc(100% - 32px); overflow-x: auto; background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 10px; box-shadow: 0 2px 10px #14171b0f; }
+.bar button { padding: 6px 11px; border-radius: 7px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.bar button:hover { background: var(--wash); color: var(--ink); }
+.bar button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.bar .sep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--rule); }
+.bar label { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.bar input[type=range] { width: 88px; accent-color: var(--ink); }
+#views { left: 16px; top: 16px; }
+#lens { left: 16px; bottom: 16px; }
+#hint { position: absolute; left: 20px; top: 64px; font-size: 12.5px; color: var(--ink-3); pointer-events: none; }
+#key { position: absolute; z-index: 6; left: 16px; bottom: 64px; width: 300px; background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 12px; padding: 16px; box-shadow: 0 18px 40px #14171b1f; display: none; font-size: 13.5px; }
+#key.on { display: flex; flex-direction: column; gap: 12px; }
+#key h4 { font-size: 13px; font-weight: 700; } #key p { color: var(--ink-2); }
+#key ul { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+#key li { display: flex; align-items: center; gap: 8px; }
+#key svg { width: 16px; height: 16px; flex: none; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); flex: none; }
+#fallback { position: absolute; inset: 0; display: none; place-items: center; padding: 32px; text-align: center; color: var(--ink-2); }
+#fallback div { max-width: 440px; }
+#reopen { position: absolute; z-index: 4; right: 16px; top: 16px; display: none; }
+
+/* ---- sheet (the one panel) */
+#panel { position: absolute; z-index: 8; top: 0; right: 0; bottom: 0; width: min(var(--panel), 100%); background: var(--sheet); border-left: 1px solid var(--rule); display: flex; flex-direction: column; transition: width .2s; }
+#panel.wide { width: min(760px, 100%); } #panel[hidden] { display: none; }
+.phead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 12px 28px; border-bottom: 1px solid var(--rule); min-height: 52px; }
+.phead .crumb { font-size: 13.5px; font-weight: 600; color: var(--ink-2); padding: 4px 8px; margin-left: -8px; border-radius: 6px; }
+button.crumb:hover { background: var(--wash); color: var(--ink); }
+.phead div { display: flex; gap: 2px; }
+.phead .tool { padding: 5px 9px; border-radius: 6px; font-size: 13px; color: var(--ink-3); } .phead .tool:hover { background: var(--wash); color: var(--ink); }
+#body { flex: 1; overflow-y: auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 28px; }
+.kicker { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--c, var(--ink-3)); margin-bottom: 8px; }
+#body h2 { font-size: 30px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
+.lead { font-size: 17px; line-height: 1.5; max-width: 62ch; }
+.note { color: var(--ink-2); max-width: 62ch; }
+.small { font-size: 13.5px; color: var(--ink-3); }
+details.sec { border-top: 1px solid var(--rule); padding-top: 16px; }
+details.sec > summary { display: flex; align-items: baseline; gap: 10px; cursor: pointer; list-style: none; margin-bottom: 4px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary h3 { font-size: 16px; font-weight: 700; }
+details.sec > summary .n { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+details.sec > summary::after { content: "+"; margin-left: auto; font-size: 18px; line-height: 1; color: var(--ink-3); }
+details.sec[open] > summary::after { content: "\2212"; }
+details.sec > .in { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+.list > * { border-top: 1px solid var(--rule); } .list > *:first-child { border-top: 0; }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; width: 100%; padding: 11px 0; }
+button.row:hover b, .row summary:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.row .lead-in { grid-row: 1 / 3; align-self: start; padding-top: 5px; }
+.row b { font-weight: 600; } .row .sub { grid-column: 2 / 4; color: var(--ink-2); font-size: 14px; }
+.row .meta { font-size: 13px; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+details.x { padding: 0; } details.x > summary { cursor: pointer; list-style: none; } details.x > summary::-webkit-details-marker { display: none; }
+details.x > .more { padding: 0 0 14px 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--ink-2); }
+details.x > summary > :nth-child(2)::after { content: "+"; margin-left: 8px; color: var(--ink-3); font: 400 15px var(--sans); }
+details.x[open] > summary > :nth-child(2)::after { content: "\2212"; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; }
+.chain .step { padding: 3px 8px; border: 1px solid var(--rule-2); border-radius: 6px; background: var(--sheet); font-weight: 500; }
+button.step:hover { border-color: var(--ink); } .chain .step.mono { font: 12.5px var(--mono); }
+.chain i { color: var(--ink-3); font-style: normal; }
+.verb { font: 600 11px/1 var(--mono); letter-spacing: .04em; padding: 4px 0; width: 56px; text-align: center; border: 1px solid var(--rule-2); border-radius: 5px; color: var(--ink-2); display: inline-block; }
+.mark { width: 11px; height: 11px; display: inline-block; flex: none; background: var(--c); }
+.mark.ok { border-radius: 50%; } .mark.attention { clip-path: polygon(50% 0, 100% 100%, 0 100%); } .mark.risk { border-radius: 2px; }
+.mark.unknown { border-radius: 50%; background: none; border: 2px solid var(--c); } .mark.na { height: 2px; margin: 5px 0; }
+.status { font-size: 13px; font-weight: 600; color: var(--c); white-space: nowrap; }
+.facts { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px 16px; font-size: 14.5px; }
+.facts dt { color: var(--ink-3); } .facts dd { color: var(--ink); }
+.meter { display: flex; height: 10px; gap: 2px; border-radius: 3px; overflow: hidden; }
+.meter i { display: block; background: var(--c); min-width: 3px; }
+.legendline { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13.5px; color: var(--ink-2); }
+.legendline span { display: inline-flex; align-items: center; gap: 6px; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px; }
+.fields span { font: 12.5px var(--mono); padding: 2px 7px; border-radius: 5px; background: var(--wash); color: var(--ink-2); }
+.fields span.p { background: #c81e9314; color: var(--personal); font-weight: 500; }
+.fields span.s { background: #14171b; color: #fff; font-weight: 500; }
+pre.cmd { margin: 0; padding: 14px 16px; background: var(--ink); color: #f1f3f5; border-radius: 10px; font: 13px/1.7 var(--mono); overflow-x: auto; }
+pre.cmd i { color: #9aa3ae; font-style: normal; }
+.btn { display: inline-flex; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--rule-2); font-weight: 600; font-size: 14px; }
+.btn:hover { border-color: var(--ink); } .btn.solid { background: var(--ink); color: #fff; border-color: var(--ink); } .btn[disabled] { opacity: .45; cursor: default; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+textarea { width: 100%; min-height: 96px; resize: vertical; padding: 12px 14px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--sheet); }
+#answer { white-space: pre-wrap; padding: 14px 16px; border-radius: 10px; background: var(--wash); display: none; }
+ol.steps { display: flex; flex-direction: column; counter-reset: s; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; padding: 10px 0; border-top: 1px solid var(--rule); cursor: pointer; }
+ol.steps li::before { content: counter(s); width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--rule-2); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
+ol.steps li.on::before { background: var(--ink); border-color: var(--ink); color: #fff; }
+ol.steps li b { font-weight: 600; } ol.steps li p { grid-column: 2; color: var(--ink-2); font-size: 14.5px; display: none; } ol.steps li.on p { display: block; }
+.doc { display: flex; flex-direction: column; gap: 14px; max-width: 74ch; }
+.doc h3 { font-size: 19px; font-weight: 700; margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--rule); } .doc h4 { font-size: 15.5px; font-weight: 700; margin-top: 6px; }
+.doc p { color: var(--ink-2); } .doc p.q { font-size: 17px; color: var(--ink); } .doc hr { border: 0; border-top: 1px solid var(--rule); width: 100%; margin: 8px 0; } .doc a { color: inherit; }
+.doc .tw { overflow-x: auto; } .doc table { border-collapse: collapse; font-size: 13.5px; width: 100%; } .doc th, .doc td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; } .doc th { font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+.doc ol { display: flex; flex-direction: column; gap: 6px; padding-left: 22px; list-style: decimal; color: var(--ink-2); }
+.pt { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; } .pt b { font-weight: 600; } .pt dl { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 10px; font-size: 14.5px; } .pt dt { color: var(--ink-3); } .pt dd { color: var(--ink-2); }
+ul.bul { display: flex; flex-direction: column; gap: 8px; } ul.bul li { padding-left: 18px; position: relative; max-width: 62ch; }
+ul.bul li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; background: var(--ink); border-radius: 1px; }
+
+@media (max-width: 900px) {
+  html, body { height: auto; } #app { display: block; height: auto; }
+  #rail { border-right: 0; border-bottom: 1px solid var(--rule); gap: 14px; padding: 16px; overflow: visible; }
+  nav { flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 4px; } nav > div { display: flex; gap: 4px; } nav h2 { display: none; } nav button { display: flex; white-space: nowrap; border: 1px solid var(--rule); } .brand button { display: none; } .title { border-top: 0; padding-top: 0; }
+  .foot { display: none; } #stage { overflow: visible; } #model { position: relative; inset: auto; height: 62vh; min-height: 420px; } #hint, .bar label, #reopen { display: none !important; }
+  #panel, #panel.wide { position: static; width: auto; border-left: 0; border-top: 1px solid var(--rule); } #body { overflow: visible; padding: 24px 20px 48px; } .phead { padding-left: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .lbl, .ltag, #panel { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="rail">
+    <div class="brand"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 21 7.5 12 12 3 7.5Z"/><path d="M3 12 12 16.5 21 12"/><path d="M3 16.5 12 21 21 16.5"/></svg>R3po</b><button type="button" id="hide">Hide menu</button></div>
+    <div class="title"><small>Repository</small><h1 id="repo-name"></h1><p id="repo-line"></p></div>
+    <button type="button" id="strip"></button>
+    <div class="find"><input id="q" type="search" placeholder="Find a part, file or function" autocomplete="off" aria-label="Search"><div id="results"></div></div>
+    <nav id="nav" aria-label="Sections"></nav>
+    <p class="foot" id="foot"></p>
+  </aside>
+  <main id="stage"><div id="model">
+    <canvas id="gl" aria-label="3D model of the repository. Every part on it is also listed under Parts."></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="tip"></div>
+    <div class="bar" id="views"></div>
+    <p id="hint">Drag to turn · Shift-drag to move · Scroll to zoom · Double-click a part to focus</p>
+    <div id="key"></div>
+    <div class="bar" id="lens" role="group" aria-label="Colour the model by"></div>
+    <div class="bar" id="reopen"><button type="button">Open panel</button></div>
+    <div id="fallback"><div></div></div></div>
+    <section id="panel" aria-label="Details"><div class="phead" id="phead"></div><div id="body" aria-live="polite"></div></section>
+  </main>
+</div>
+<script type="application/json" id="r3po-data">"__R3PO_DATA__"</script>
+<!--__THREE__-->
+<script>
+(() => {
+'use strict';
+const { passport: P, standard: S, docs: DOCS = [] } = JSON.parse(document.getElementById('r3po-data').textContent);
+const $ = (id) => document.getElementById(id);
+// Every string from the passport is added as a text node, never as markup.
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(9)) if (c != null && c !== false && c !== '') e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const num = (n) => n == null ? '–' : Number(n).toLocaleString('en-US');
+const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many || one + 's'}`;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const small = () => innerWidth <= 900;
+
+// ---- the standard, in the words a person would use
+const LAYERS = S.layers, LIDX = Object.fromEntries(LAYERS.map((l, i) => [l.id, i]));
+const LCOL = { experience: '#ee8a4a', interface: '#e2ac12', logic: '#2fa89c', data: '#3b78e7', external: '#9164d8', foundation: '#8791a0' };
+const LTXT = { experience: '#b0521a', interface: '#856400', logic: '#17736a', data: '#1f55b8', external: '#6a3fb8', foundation: '#566070' };
+const GHOST = '#d6dbe1', INK = '#14171b';
+const TONE = { ok: '#18794e', attention: '#b46a00', risk: '#c8102e', unknown: '#7b838e', na: '#a9b0b9', info: '#3b78e7' };
+const LEVEL = { ok: 'Fine', attention: 'Worth a look', risk: 'Problem', unknown: 'Not known', na: 'Does not apply' };
+const KIND = { ui: 'Screens', entry: 'Way in', service: 'Logic', job: 'Background job', ai: 'AI', datastore: 'Database', schema: 'Data model', external: 'Outside service', config: 'Settings', test: 'Tests', tooling: 'Tooling' };
+const TAG = { pii: 'Personal data', sensitive: 'Sensitive data', auth: 'Sign-in', tenant: 'Scoped by tenant', secrets: 'Handles secrets', ai: 'AI', public: 'Open to anyone', payments: 'Payments' };
+const ACCESS = { public: ['Open to anyone', TONE.attention], 'signed-in': ['Signed-in users', TONE.ok], role: ['Specific roles', TONE.ok], key: ['Secret key or signature', TONE.ok], unknown: ['Not checked', TONE.unknown] };
+const nodes = P.nodes, N = Object.fromEntries(nodes.map((n) => [n.id, n]));
+const links = P.links.filter((l) => N[l.from] && N[l.to]);
+const outOf = (id) => links.filter((l) => l.from === id), into = (id) => links.filter((l) => l.to === id);
+const flagsOf = (id) => (P.flags || []).filter((f) => f.node === id);
+const env = P.onboarding?.env || [];
+const partOfPath = (p) => nodes.find((n) => (n.files || []).some((f) => f.path === p)) || nodes.filter((n) => (n.paths || []).some((x) => p === x || p.startsWith(x))).sort((a, b) => Math.max(...b.paths.map((x) => x.length)) - Math.max(...a.paths.map((x) => x.length)))[0];
+const allActions = nodes.flatMap((n) => (n.actions || []).map((a) => ({ ...a, part: n.id })));
+const allRoutes = nodes.flatMap((n) => (n.routes || []).filter((r) => r.method !== 'PAGE').map((r) => ({ ...r, part: n.id })));
+const callersOf = (r) => allActions.filter((a) => (a.triggers || []).some((t) => t.type === 'api' && t.node === r.part && t.target === `${r.method} ${r.path}`));
+const POLICY_TAG = { pii: ['pii'], sensitive: ['sensitive'], auth: ['auth', 'public'], authz: ['auth'], tenancy: ['tenant'], secrets: ['secrets'], ai: ['ai'] };
+const policyNodes = (id) => { const v = P.policies[id] || {}; if (v.nodes?.length) return v.nodes.filter((x) => N[x]); const tags = POLICY_TAG[id] || []; const t = nodes.filter((n) => (n.tags || []).some((x) => tags.includes(x))).map((n) => n.id); if (t.length) return t; return [...new Set((v.evidence || []).map((e) => partOfPath(e.path)?.id).filter(Boolean))]; };
+
+// ---- state
+const ui = { doc: null, view: 'overview', part: null, open: !small() || true, wide: false, lens: 'layer', focus: null, trace: null, tour: null, file: null, hover: null };
+const scene3d = {};
+const LENSES = [['layer', 'Layer'], ['data', 'Personal data'], ['tenancy', 'Tenancy'], ['ai', 'AI'], ['flags', 'Flags']];
+const unscoped = () => { const m = P.policies.tenancy?.model; return m === 'multi-tenant' ? TONE.risk : !m || m === 'unknown' ? TONE.attention : TONE.info; };
+function partColor(n) {
+  const t = n.tags || [];
+  switch (ui.lens) {
+    case 'data': return t.includes('sensitive') ? TONE.risk : t.includes('pii') ? '#c81e93' : (n.data || []).length ? '#e0a100' : GHOST;
+    case 'tenancy': return t.includes('tenant') ? TONE.ok : ['datastore', 'schema', 'entry'].includes(n.kind) ? unscoped() : GHOST;
+    case 'ai': return t.includes('ai') || n.kind === 'ai' ? '#0a9bb8' : GHOST;
+    case 'flags': { const f = flagsOf(n.id).map((x) => x.severity); return f.includes('risk') ? TONE.risk : f.includes('attention') ? '#d98a00' : f.includes('info') ? TONE.info : GHOST; }
+    default: return LCOL[n.layer];
+  }
+}
+function linkLit(l) { const a = N[l.from], b = N[l.to], has = (n, t) => (n.tags || []).includes(t); if (ui.lens === 'data') return (l.data || []).length > 0; if (ui.lens === 'ai') return has(a, 'ai') || has(b, 'ai') || a.kind === 'ai' || b.kind === 'ai'; if (ui.lens === 'tenancy') return has(a, 'tenant') && has(b, 'tenant'); return false; }
+function focusSet() {
+  if (ui.tour) return new Set(ui.tour.flow.steps.map((s) => s.node));
+  if (ui.trace) return new Set(ui.trace);
+  if (ui.focus) return new Set(ui.focus);
+  if (ui.part) return new Set([ui.part, ...outOf(ui.part).map((l) => l.to), ...into(ui.part).map((l) => l.from)]);
+  return null;
+}
+
+// ---- small building blocks
+const sw = (c) => h('i', { class: 'sw', style: `--c:${c}` });
+const mark = (level) => h('i', { class: 'mark ' + level, style: `--c:${TONE[level]}` });
+const sec = (title, count, kids, open = true) => h('details', { class: 'sec', open }, h('summary', {}, h('h3', {}, title), count != null && h('span', { class: 'n' }, count)), h('div', { class: 'in' }, kids));
+const list = (...rows) => h('div', { class: 'list' }, rows);
+const partBtn = (n, sub, meta) => h('button', { type: 'button', class: 'row', onclick: () => openPart(n.id), onmouseenter: () => peek(n.id), onmouseleave: () => peek(null) }, h('span', { class: 'lead-in' }, sw(LCOL[n.layer])), h('b', {}, n.name), h('span', { class: 'meta' }, meta ?? ''), h('span', { class: 'sub' }, sub ?? n.summary));
+const stepBtn = (n) => h('button', { type: 'button', class: 'step', onclick: (e) => { e.preventDefault(); openPart(n.id); } }, n.name);
+const where = (path, line) => h('code', {}, path + (line ? ':' + line : ''));
+const evidence = (items) => list((items || []).map((e) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }), where(e.path, e.line), h('span', {}), e.note && h('span', { class: 'sub' }, e.note))));
+function peek(id) { ui.hover = id; }
+
+function actionRow(a, showPart) {
+  const part = N[a.part]; const hits = (a.triggers || []);
+  const chain = h('div', { class: 'chain' }, h('span', { class: 'step' }, a.kind === 'form' ? 'Form' : 'Button'), hits.map((t) => [h('i', {}, '→'), t.type === 'api' ? h('span', { class: 'step mono' }, t.target) : t.type === 'function' ? h('span', { class: 'step mono' }, t.target + '()') : h('span', { class: 'step' }, t.type === 'navigate' ? 'Goes to ' + t.target : t.type === 'auth' ? t.target.charAt(0).toUpperCase() + t.target.slice(1) : t.target), t.node && t.node !== a.part && N[t.node] ? [h('i', {}, '→'), stepBtn(N[t.node])] : null]));
+  const d = h('details', { class: 'x' }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }, sw(hits.length ? INK : GHOST)), h('b', {}, a.label), h('span', { class: 'meta' }, showPart ? part.name : a.kind === 'form' ? 'Form' : 'Button'), h('span', { class: 'sub' }, a.does)),
+    h('div', { class: 'more' }, hits.length ? chain : null, h('div', {}, a.handler ? ['Handled by ', h('code', {}, a.handler + '()'), ' in '] : 'Defined in ', where(a.file, a.line)), showPart && h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => openPart(a.part) }, 'Open ' + part.name))));
+  d.addEventListener('toggle', () => { if (d.open) { ui.trace = [...new Set([a.part, ...hits.map((t) => t.node).filter((x) => N[x])])]; scene3d.apply?.(); } });
+  return d;
+}
+function routeRow(r, showPart) {
+  const callers = callersOf(r); const [word, tone] = ACCESS[r.access || 'unknown'];
+  const d = h('details', { class: 'x' }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }, h('span', { class: 'verb' }, r.method)), h('code', { style: 'font-weight:500;color:var(--ink)' }, r.path), h('span', { class: 'status', style: `--c:${tone}` }, word), (r.note || showPart) && h('span', { class: 'sub' }, r.note || '')),
+    h('div', { class: 'more' }, r.file && h('div', {}, 'Defined in ', where(r.file)), callers.length ? [h('div', {}, 'Set off by'), h('div', { class: 'chain' }, callers.map((a) => h('button', { type: 'button', class: 'step', onclick: () => openPart(a.part) }, `“${a.label}” in ${N[a.part].name}`)))] : h('div', {}, 'No button or form in this repo was found calling it.'), showPart && h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => openPart(r.part) }, 'Open ' + N[r.part].name))));
+  d.addEventListener('toggle', () => { if (d.open) { ui.trace = [...new Set([r.part, ...callers.map((a) => a.part)])]; scene3d.apply?.(); } });
+  return d;
+}
+const tableBlock = (t, open) => { const p = t.fields.filter((f) => f.personal).length, c = t.fields.filter((f) => f.secret).length; return h('details', { class: 'x', open }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }), h('b', {}, t.name), h('span', { class: 'meta' }, plural(t.fields.length, 'field')), h('span', { class: 'sub' }, p ? [h('span', { style: 'color:var(--personal);font-weight:600' }, plural(p, 'personal field')), ' · '] : null, c ? [h('span', { style: 'color:var(--ink);font-weight:600' }, plural(c, 'credential')), ' · '] : null, t.file && where(t.file, t.line))), h('div', { class: 'more' }, h('div', { class: 'fields' }, t.fields.map((f) => h('span', { class: f.personal ? 'p' : f.secret ? 's' : '', title: f.type || '' }, f.name))))); };
+const flagRow = (f) => h(f.node && N[f.node] ? 'button' : 'div', { type: f.node ? 'button' : null, class: 'row', onclick: () => f.node && N[f.node] && openPart(f.node) }, h('span', { class: 'lead-in' }, mark(f.severity === 'info' ? 'unknown' : f.severity)), h('b', {}, f.title), h('span', { class: 'meta' }, f.node && N[f.node] ? N[f.node].name : ''), h('span', { class: 'sub' }, f.detail));
+
+// ---- a small reader for the documents R3po writes (its own Markdown subset, always inserted as text)
+function inline(t) { return t.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map((x) => x[0] === '`' ? h('code', {}, x.slice(1, -1)) : x.startsWith('**') ? h('b', { style: 'color:var(--ink);font-weight:600' }, x.slice(2, -2)) : x[0] === '[' && x.endsWith(')') ? (() => { const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(x); const d = DOCS.find((y) => m[2].endsWith(y.file.split('/').pop())); return d ? h('a', { href: '#', onclick: (e) => { e.preventDefault(); openDoc(d.id); } }, m[1]) : /^https:\/\//.test(m[2]) ? h('a', { href: m[2] }, m[1]) : m[1]; })() : x.replace(/(^|\s)_([^_]+)_(?=\s|$|[.,])/g, '$1$2')); }
+function mdToDom(md) {
+  const out = [], lines = md.split('\n'); let i = 0, first = true;
+  while (i < lines.length) { const l = lines[i];
+    if (l.startsWith('```')) { const buf = []; i++; while (i < lines.length && !lines[i].startsWith('```')) buf.push(lines[i++]); i++; out.push(h('pre', { class: 'cmd' }, buf.join('\n'))); continue; }
+    if (/^#{1,3} /.test(l)) { const lv = l.indexOf(' '), text = l.slice(lv + 1); if (lv === 1 && first) { first = false; i++; continue; } out.push(h(lv === 1 ? 'h3' : lv === 2 ? 'h3' : 'h4', {}, inline(text))); i++; continue; }
+    if (l.startsWith('|')) { const rows = []; while (i < lines.length && lines[i].startsWith('|')) { if (!/^\|[\s:|-]+\|$/.test(lines[i])) rows.push(lines[i].replace(/\\\|/g, '\u0001').split('|').slice(1, -1).map((c) => c.trim().replace(/\u0001/g, '|'))); i++; } const head = rows[0].some((c) => c) ? rows.shift() : (rows.shift(), null); out.push(h('div', { class: 'tw' }, h('table', {}, head && h('thead', {}, h('tr', {}, head.map((c) => h('th', {}, c)))), h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, inline(c))))))))); continue; }
+    if (/^- /.test(l)) { const items = []; while (i < lines.length && /^- /.test(lines[i])) items.push(lines[i++].slice(2)); out.push(h('ul', { class: 'bul' }, items.map((x) => h('li', {}, inline(x))))); continue; }
+    if (/^\d+\. /.test(l)) { const items = []; while (i < lines.length && /^\d+\. /.test(lines[i])) items.push(lines[i++].replace(/^\d+\. /, '')); out.push(h('ol', {}, items.map((x) => h('li', {}, inline(x))))); continue; }
+    if (l.startsWith('> ')) { out.push(h('p', { class: 'q' }, inline(l.slice(2)))); i++; continue; }
+    if (l.trim() === '---') { out.push(h('hr')); i++; continue; }
+    if (l.trim()) out.push(h('p', {}, inline(l))); i++; }
+  return out;
+}
+function openDoc(id) { ui.view = 'docs'; ui.doc = id; ui.part = null; ui.open = true; if (innerWidth >= 1500) ui.wide = true; render(); }
+const DOCKIND = Object.fromEntries((S.docKinds || []).map((k) => [k.id, k.name]));
+
+// ---- views
+const VIEWS = {
+  overview: { name: 'Overview', group: 'Understand', render() {
+    const r = P.repo, st = r.stats || {}; const counts = {}; for (const d of S.policies) { const l = P.policies[d.id]?.level || 'unknown'; counts[l] = (counts[l] || 0) + 1; }
+    const order = ['risk', 'attention', 'unknown', 'ok', 'na'];
+    const cats = {}; for (const t of P.stack) (cats[t.category] ||= []).push(t.name + (t.version ? ' ' + t.version : ''));
+    const doc = P.documentation || { found: [], missing: [] };
+    return [h('div', {}, h('h2', {}, r.name)), h('p', { class: 'lead' }, r.purpose),
+      (r.highlights || []).length ? h('ul', { class: 'bul' }, r.highlights.map((x) => h('li', {}, x))) : null,
+      h('dl', { class: 'facts' }, h('dt', {}, 'Who uses it'), h('dd', {}, r.audience), h('dt', {}, 'Stage'), h('dd', {}, { prototype: 'Prototype', internal: 'Internal tool', production: 'In production', unknown: 'Not stated' }[r.status]),
+        h('dt', {}, 'Size'), h('dd', {}, `${plural(st.files, 'file')}, ${num(st.loc)} lines of code`), st.commits != null && [h('dt', {}, 'History'), h('dd', {}, `${plural(st.commits, 'commit')} by ${plural(st.contributors, 'person', 'people')}`)], st.aiCommitShare != null && [h('dt', {}, 'Written with AI'), h('dd', {}, `${Math.round(st.aiCommitShare * 100)}% of commits name an AI co-author`)],
+        r.url && /^https:\/\//.test(r.url) && [h('dt', {}, 'Source'), h('dd', {}, h('a', { href: r.url, style: 'color:inherit' }, r.url.replace(/^https:\/\//, '')))]),
+      sec('Checks', `${S.policies.length} questions`, [h('div', { class: 'meter' }, order.filter((l) => counts[l]).map((l) => h('i', { style: `flex:${counts[l]};--c:${TONE[l]}` }))), h('div', { class: 'legendline' }, order.filter((l) => counts[l]).map((l) => h('span', {}, mark(l), `${counts[l]} ${LEVEL[l].toLowerCase()}`))), h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => go('checks') }, 'Read the checks'))]),
+      sec('Documentation', null, [h('p', { class: 'note' }, P.policies.docs?.answer), h('dl', { class: 'facts' }, h('dt', {}, 'In the repo'), h('dd', {}, doc.found.length ? doc.found.map((d) => DOCKIND[d.kind] || d.kind).join(', ') : 'Nothing'), doc.missing.length ? [h('dt', {}, 'Not found'), h('dd', {}, doc.missing.map((k) => DOCKIND[k] || k).join(', '))] : null, h('dt', {}, 'Written by R3po'), h('dd', {}, DOCS.map((d) => d.title).join(', '))), h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => go('docs') }, 'Open the documentation'))]),
+      P.scale ? sec('How it could scale', plural((P.scale.points || []).length, 'point'), [h('p', { class: 'note' }, P.scale.summary), h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => go('scale') }, 'See what would need to change'))]) : null,
+      sec('The model, top to bottom', null, list(LAYERS.map((l) => { const c = nodes.filter((n) => n.layer === l.id).length; return h('button', { type: 'button', class: 'row', onclick: () => go('parts', l.id) }, h('span', { class: 'lead-in' }, sw(LCOL[l.id])), h('b', {}, l.name), h('span', { class: 'meta' }, c ? plural(c, 'part') : 'empty'), h('span', { class: 'sub' }, l.description)); }))),
+      sec('Built with', plural(P.stack.length, 'thing'), h('dl', { class: 'facts' }, S.stackCategories.filter((c) => cats[c]).map((c) => [h('dt', {}, c.charAt(0).toUpperCase() + c.slice(1)), h('dd', {}, cats[c].join(', '))])), false)];
+  } },
+  parts: { name: 'Parts', group: 'Understand', count: () => nodes.length, render(arg) {
+    return [h('div', {}, h('h2', {}, 'Parts'), h('p', { class: 'note', style: 'margin-top:10px' }, 'Everything on the model, grouped by layer. Hover a row to find it, click to open it.')),
+      LAYERS.map((l) => { const ns = nodes.filter((n) => n.layer === l.id); return sec(l.name, ns.length ? ns.length : 'empty', ns.length ? list(ns.map((n) => partBtn(n, n.summary, KIND[n.kind]))) : h('p', { class: 'small' }, 'Nothing in this repo sits on this layer.'), !arg || arg === l.id); })];
+  } },
+  tours: { name: 'Tours', group: 'Understand', count: () => (P.flows || []).length, render() {
+    const t = ui.tour;
+    if (t) { const f = t.flow; return [h('div', {}, h('div', { class: 'kicker' }, `Tour · step ${t.i + 1} of ${f.steps.length}`), h('h2', {}, f.name)), f.summary && h('p', { class: 'note' }, f.summary),
+      h('ol', { class: 'steps' }, f.steps.map((s, i) => h('li', { class: i === t.i ? 'on' : '', onclick: () => tourTo(i) }, h('b', {}, N[s.node].name), h('p', {}, s.note)))),
+      h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn', disabled: t.i === 0, onclick: () => tourTo(t.i - 1) }, 'Back'), h('button', { type: 'button', class: 'btn solid', disabled: t.i === f.steps.length - 1, onclick: () => tourTo(t.i + 1) }, 'Next step'), h('button', { type: 'button', class: 'btn', onclick: () => { ui.tour = null; scene3d.thread?.(); scene3d.fit?.(); render(); } }, 'End tour'))]; }
+    return [h('div', {}, h('h2', {}, 'Tours'), h('p', { class: 'note', style: 'margin-top:10px' }, 'Follow one thing a person does, step by step, through the parts it touches.')),
+      list((P.flows || []).map((f) => h('button', { type: 'button', class: 'row', onclick: () => { ui.tour = { flow: f, i: 0 }; tourTo(0); } }, h('span', { class: 'lead-in' }), h('b', {}, f.name), h('span', { class: 'meta' }, plural(f.steps.length, 'step')), h('span', { class: 'sub' }, f.summary))))];
+  } },
+  docs: { name: 'Documentation', group: 'Understand', count: () => DOCS.length, render() {
+    const d = ui.doc && DOCS.find((x) => x.id === ui.doc); const doc = P.documentation || { found: [], missing: [] };
+    if (d) return [h('div', {}, h('div', { class: 'kicker' }, 'Written by R3po from the code · ', h('code', {}, '.r3po/' + d.file)), h('h2', {}, d.title)), h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn', onclick: async (e) => { try { await navigator.clipboard.writeText(d.md); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Copying is blocked here'; } } }, 'Copy as Markdown')), h('div', { class: 'doc' }, mdToDom(d.md))];
+    return [h('div', {}, h('h2', {}, 'Documentation'), h('p', { class: 'lead', style: 'margin-top:12px' }, P.policies.docs?.answer), P.policies.docs?.detail && h('p', { class: 'note', style: 'margin-top:8px' }, P.policies.docs.detail)),
+      sec('Written by R3po from the code', DOCS.length, [h('p', { class: 'small' }, 'These are saved next to the map in .r3po/ so the repo carries its own documentation.'), list(DOCS.map((x) => h('button', { type: 'button', class: 'row', onclick: () => openDoc(x.id) }, h('span', { class: 'lead-in' }, sw(INK)), h('b', {}, x.title), h('span', { class: 'meta' }, x.file), h('span', { class: 'sub' }, x.about))))]),
+      sec('Already in the repo', doc.found.length || 'nothing', doc.found.length ? list(doc.found.map((x) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }, mark('ok')), h('b', {}, DOCKIND[x.kind] || x.kind), h('span', { class: 'meta' }, x.note || ''), h('span', { class: 'sub' }, where(x.path))))) : h('p', { class: 'note' }, 'No documentation files were found.')),
+      doc.missing.length ? sec('Not found in the repo', doc.missing.length, list(doc.missing.map((k) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }, mark('unknown')), h('b', {}, DOCKIND[k] || k), h('span', {}))))) : null];
+  } },
+  scale: { name: 'Scaling', group: 'Review', count: () => (P.scale?.points || []).length || null, render() {
+    const sc = P.scale || { points: [] };
+    return [h('div', {}, h('h2', {}, 'How it could scale'), h('p', { class: 'lead', style: 'margin-top:12px' }, sc.summary), h('p', { class: 'small', style: 'margin-top:8px' }, 'What the code does today and what would have to change. Read from the code, not measured under load.')),
+      (S.scaleAreas || []).map((a) => { const pts = sc.points.filter((x) => x.area === a.id); return pts.length ? sec(a.name, pts.length, list(pts.map((x) => h('div', { class: 'pt', onmouseenter: () => peek(x.node), onmouseleave: () => peek(null) }, h('b', {}, x.title), h('dl', {}, h('dt', {}, 'Now'), h('dd', {}, x.now), h('dt', {}, 'Next'), h('dd', {}, x.next)), h('div', { class: 'chain' }, x.node && N[x.node] ? stepBtn(N[x.node]) : null, (x.evidence || []).map((e) => where(e.path, e.line))))))) : null; })];
+  } },
+  start: { name: 'Start here', group: 'Understand', render() {
+    const o = P.onboarding || {};
+    return [h('div', {}, h('h2', {}, 'Start here')),
+      (o.prerequisites || []).length ? sec('You will need', null, h('ul', { class: 'bul' }, o.prerequisites.map((x) => h('li', {}, x)))) : null,
+      (o.run || []).length ? sec('Run it', null, h('pre', { class: 'cmd' }, o.run.map((c) => [c.cmd, c.note ? h('i', {}, '   # ' + c.note) : '', '\n']))) : null,
+      (o.firstRead || []).length ? sec('Read these first', o.firstRead.length, list(o.firstRead.map((f) => { const p = partOfPath(f.path); return h(p ? 'button' : 'div', { type: p ? 'button' : null, class: 'row', onclick: () => p && openPart(p.id, f.path) }, h('span', { class: 'lead-in' }), where(f.path), h('span', { class: 'meta' }, p?.name || ''), h('span', { class: 'sub' }, f.why)); }))) : null,
+      (o.gotchas || []).length ? sec('Things that will surprise you', o.gotchas.length, h('ul', { class: 'bul' }, o.gotchas.map((g) => h('li', {}, g)))) : null,
+      (o.glossary || []).length ? sec('Words used here', o.glossary.length, list(o.glossary.map((g) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }), h('b', {}, g.term), h('span', {}), h('span', { class: 'sub' }, g.meaning)))), false) : null];
+  } },
+  buttons: { name: 'Buttons and forms', group: 'Trace', count: () => allActions.length, render() {
+    const groups = nodes.filter((n) => (n.actions || []).length);
+    return [h('div', {}, h('h2', {}, 'Buttons and forms'), h('p', { class: 'note', style: 'margin-top:10px' }, 'Every control found in the code and what it sets off. Open one to follow it across the model.')),
+      groups.length ? groups.map((n) => sec(n.name, n.actions.length, list(n.actions.map((a) => actionRow({ ...a, part: n.id }, false))))) : h('p', { class: 'note' }, 'No buttons or forms were found. This repo may have no screens.')];
+  } },
+  apis: { name: 'APIs', group: 'Trace', count: () => allRoutes.length, render() {
+    const groups = nodes.filter((n) => (n.routes || []).some((r) => r.method !== 'PAGE'));
+    return [h('div', {}, h('h2', {}, 'APIs'), h('p', { class: 'note', style: 'margin-top:10px' }, 'Every way into the system, who may call it, and which buttons do.')),
+      groups.length ? groups.map((n) => sec(n.name, n.routes.filter((r) => r.method !== 'PAGE').length, list(n.routes.filter((r) => r.method !== 'PAGE').map((r) => routeRow({ ...r, part: n.id }, false))))) : h('p', { class: 'note' }, 'No routes, commands or other ways in were found.')];
+  } },
+  data: { name: 'Data', group: 'Trace', count: () => nodes.reduce((a, n) => a + (n.tables || []).length, 0), render() {
+    const withTables = nodes.filter((n) => (n.tables || []).length); const moves = links.filter((l) => (l.data || []).length); const total = withTables.reduce((a, n) => a + n.tables.length, 0);
+    return [h('div', {}, h('h2', {}, 'Data'), h('p', { class: 'lead', style: 'margin-top:12px' }, P.policies.pii?.answer)),
+      withTables.map((n) => sec('Stored in ' + n.name, plural(n.tables.length, 'table'), [h('div', { class: 'legendline' }, h('span', {}, h('i', { class: 'sw', style: '--c:var(--personal)' }), 'Personal data'), h('span', {}, h('i', { class: 'sw', style: '--c:var(--ink)' }), 'Credential')), list(n.tables.map((t) => tableBlock(t, total <= 6)))])),
+      !withTables.length && h('p', { class: 'note' }, 'No table or model definitions were found in the code.'),
+      moves.length ? sec('Where personal data travels', moves.length, list(moves.map((l) => h('button', { type: 'button', class: 'row', onclick: () => { ui.trace = [l.from, l.to]; scene3d.apply?.(); scene3d.frame?.([l.from, l.to]); } }, h('span', { class: 'lead-in' }, sw('#c81e93')), h('b', {}, `${N[l.from].name} → ${N[l.to].name}`), h('span', {}), h('span', { class: 'sub' }, l.data.join(', ') + (l.label ? ` · ${l.label}` : '')))))) : null];
+  } },
+  secrets: { name: 'Secrets and settings', group: 'Trace', count: () => env.length, render() {
+    const row = (e) => { const users = (e.usedBy || []).filter((x) => N[x]); const d = h('details', { class: 'x' }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }, sw(e.secret ? INK : GHOST)), h('code', { style: 'font-weight:500;color:var(--ink)' }, e.name), h('span', { class: 'meta' }, e.required === false ? 'Optional' : ''), h('span', { class: 'sub' }, e.purpose)), h('div', { class: 'more' }, users.length ? [h('div', {}, 'Used by'), h('div', { class: 'chain' }, users.map((x) => stepBtn(N[x])))] : h('div', {}, 'No part was found reading it directly.'), (e.usedIn || []).length ? h('div', {}, 'Read in ', (e.usedIn || []).map((p, i) => [i ? ', ' : '', where(p)])) : null)); d.addEventListener('toggle', () => { if (d.open && users.length) { ui.trace = users; scene3d.apply?.(); } }); return d; };
+    const s = env.filter((e) => e.secret), c = env.filter((e) => !e.secret); const pol = P.policies.secrets;
+    return [h('div', {}, h('h2', {}, 'Secrets and settings'), pol && h('p', { class: 'lead', style: 'margin-top:12px' }, pol.answer), h('p', { class: 'small', style: 'margin-top:8px' }, 'Names only. Values are never read or stored.')),
+      s.length ? sec('Secrets', s.length, list(s.map(row))) : null, c.length ? sec('Settings', c.length, list(c.map(row))) : null, !env.length && h('p', { class: 'note' }, 'This repo reads no environment variables.')];
+  } },
+  checks: { name: 'Checks', group: 'Review', count: () => S.policies.filter((d) => ['risk', 'attention'].includes(P.policies[d.id]?.level)).length || null, render(arg) {
+    return [h('div', {}, h('h2', {}, 'Checks'), h('p', { class: 'note', style: 'margin-top:10px' }, `The same ${S.policies.length} questions are asked of every repo. Each answer points at the code it came from. This is a record of what the code shows, not an audit.`)),
+      list(S.policies.map((d) => { const v = P.policies[d.id]; if (!v) return null; const pn = policyNodes(d.id);
+        const el = h('details', { class: 'x', open: arg === d.id }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }, mark(v.level)), h('b', {}, d.question), h('span', { class: 'status', style: `--c:${TONE[v.level]}` }, LEVEL[v.level]), h('span', { class: 'sub' }, v.answer)),
+          h('div', { class: 'more' }, v.detail && h('p', {}, v.detail), d.id === 'tenancy' && v.model && h('p', {}, 'Tenant model: ', h('b', {}, v.model)), (v.evidence || []).length ? [h('div', { style: 'font-weight:600;color:var(--ink)' }, 'Where this comes from'), evidence(v.evidence)] : h('p', {}, 'No evidence was recorded for this answer.'), pn.length ? [h('div', { style: 'font-weight:600;color:var(--ink)' }, 'Parts involved'), h('div', { class: 'chain' }, pn.map((x) => stepBtn(N[x])))] : null));
+        el.addEventListener('toggle', () => { if (el.open) { const lens = { pii: 'data', sensitive: 'data', tenancy: 'tenancy', ai: 'ai' }[d.id]; if (lens) setLens(lens, true); ui.trace = pn.length ? pn : null; scene3d.apply?.(); } }); return el; }))];
+  } },
+  flags: { name: 'Flags', group: 'Review', count: () => (P.flags || []).length || null, render() {
+    const f = P.flags || []; const by = (s) => f.filter((x) => x.severity === s);
+    return [h('div', {}, h('h2', {}, 'Flags'), h('p', { class: 'note', style: 'margin-top:10px' }, 'Specific things a new person should know about.')),
+      [['risk', 'Problems'], ['attention', 'Worth a look'], ['info', 'Good to know']].map(([s, name]) => by(s).length ? sec(name, by(s).length, list(by(s).map(flagRow))) : null), !f.length && h('p', { class: 'note' }, 'Nothing was flagged.')];
+  } },
+  ask: { name: 'Ask a question', group: 'Review', render() {
+    const ta = h('textarea', { id: 'ask-q', placeholder: 'Where would I add a new API route?', 'aria-label': 'Your question' }); const ans = h('div', { id: 'answer' }); const note = h('p', { class: 'small' }, 'Copies your question together with this repo’s passport, ready to paste into Claude, Cursor, Codex or any agent.');
+    const prompt = () => { const slim = { ...P, nodes: nodes.map(({ files, ...n }) => ({ ...n, files: (files || []).slice(0, 6).map((f) => f.path) })) }; return `You are helping someone get oriented in the "${P.repo.name}" repository. Answer from the R3po passport below. Name the parts and file paths that matter. If the passport does not contain the answer, say so.\n\nPASSPORT:\n${JSON.stringify(slim)}\n\nQUESTION: ${ta.value.trim() || 'Give me a five-minute introduction to this repo.'}`; };
+    const copy = h('button', { type: 'button', class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(prompt()); note.textContent = 'Copied. Paste it into your agent.'; } catch { ans.style.display = 'block'; ans.textContent = prompt(); note.textContent = 'Copying is blocked here. Select the text above instead.'; } } }, 'Copy as a prompt');
+    const askBtn = h('button', { type: 'button', class: 'btn solid', hidden: true }, 'Ask');
+    if (window.claude && typeof window.claude.use === 'function') window.claude.use('sample').then((sample) => { if (!sample) return; askBtn.hidden = false; note.textContent = 'Answers come from the passport, not from the live code.';
+      askBtn.addEventListener('click', async () => { askBtn.disabled = true; ans.style.display = 'block'; ans.textContent = 'Thinking…'; try { const r = await sample(prompt() + '\n\nAnswer in under 180 words, plain text, no markdown.', { cache: false, onText: ({ text }) => { ans.textContent = text; } }); ans.textContent = r.text; } catch (e) { ans.textContent = e && e.code === 'rate_limited' ? 'Too many questions right now. Try again in a minute.' : 'No answer could be fetched here. Use “Copy as a prompt” instead.'; if (e && e.code === 'not_granted') askBtn.hidden = true; } askBtn.disabled = false; }); }).catch(() => {});
+    return [h('div', {}, h('h2', {}, 'Ask a question')), ta, h('div', { class: 'acts' }, askBtn, copy), ans, note];
+  } },
+};
+function partView(n) {
+  const L = LAYERS[LIDX[n.layer]]; const o = outOf(n.id), i = into(n.id); const routes = (n.routes || []).filter((r) => r.method !== 'PAGE'), pages = (n.routes || []).filter((r) => r.method === 'PAGE');
+  const mine = env.filter((e) => (e.usedBy || []).includes(n.id)); const fl = flagsOf(n.id); const tags = (n.tags || []);
+  const fn = (f, y) => { const used = y.usedIn || []; return h('details', { class: 'x' }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }), h('code', { style: 'color:var(--ink);font-weight:500' }, y.name + (['function', 'handler', 'component'].includes(y.kind) ? '()' : '')), h('span', { class: 'meta' }, y.uses ? `used in ${plural(y.uses, 'place')}` : y.kind), y.summary && h('span', { class: 'sub' }, y.summary)), h('div', { class: 'more' }, h('div', {}, 'Defined at ', where(f.path, y.line)), used.length ? [h('div', {}, 'Used in'), list(used.map((u) => { const p = partOfPath(u.path); return h(p ? 'button' : 'div', { type: p ? 'button' : null, class: 'row', onclick: () => p && openPart(p.id, u.path) }, h('span', { class: 'lead-in' }), where(u.path, u.line), h('span', { class: 'meta' }, p && p.id !== n.id ? p.name : '')); }))] : h('div', {}, 'No use in another file was found.'))); };
+  return [h('div', {}, h('div', { class: 'kicker', style: `--c:${LTXT[n.layer]}` }, sw(LCOL[n.layer]), `${L.name} · ${KIND[n.kind]}`), h('h2', {}, n.name)), h('p', { class: 'lead' }, n.summary),
+    tags.length || (n.data || []).length ? h('dl', { class: 'facts' }, tags.length ? [h('dt', {}, 'Marked as'), h('dd', {}, tags.map((t) => TAG[t]).join(', '))] : null, (n.data || []).length ? [h('dt', {}, 'Handles'), h('dd', {}, n.data.join(', '))] : null, n.loc ? [h('dt', {}, 'Size'), h('dd', {}, `${plural(n.fileCount || (n.files || []).length, 'file')}, ${num(n.loc)} lines`)] : null) : null,
+    fl.length ? sec('Flags', fl.length, list(fl.map(flagRow))) : null,
+    (n.does || []).length ? sec('What it does', null, h('ul', { class: 'bul' }, n.does.map((d) => h('li', {}, d)))) : null,
+    (n.actions || []).length ? sec('Buttons and forms', n.actions.length, list(n.actions.map((a) => actionRow({ ...a, part: n.id }, false)))) : null,
+    routes.length ? sec('Ways in', routes.length, list(routes.map((r) => routeRow({ ...r, part: n.id }, false)))) : null,
+    (n.tables || []).length ? sec('Tables', n.tables.length, list(n.tables.map((t) => tableBlock(t, n.tables.length <= 3)))) : null,
+    o.length ? sec('Depends on', o.length, list(o.map((l) => partBtn(N[l.to], [l.label, (l.data || []).length ? 'carries ' + l.data.join(', ') : ''].filter(Boolean).join(' · ') || N[l.to].summary, l.kind)))) : null,
+    i.length ? sec('Used by', i.length, list(i.map((l) => partBtn(N[l.from], l.label || N[l.from].summary, l.kind))), o.length < 6) : null,
+    pages.length ? sec('Screens', pages.length, list(pages.map((r) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }), h('code', { style: 'color:var(--ink)' }, r.path), h('span', {}), r.file && h('span', { class: 'sub' }, where(r.file))))), false) : null,
+    mine.length ? sec('Secrets and settings it reads', mine.length, list(mine.map((e) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }, sw(e.secret ? INK : GHOST)), h('code', { style: 'color:var(--ink);font-weight:500' }, e.name), h('span', { class: 'meta' }, e.secret ? 'Secret' : 'Setting'), h('span', { class: 'sub' }, e.purpose)))), false) : null,
+    (n.files || []).length ? sec('Code', n.fileCount > n.files.length ? `${n.files.length} of ${n.fileCount} files` : plural(n.files.length, 'file'), list(n.files.map((f) => h('details', { class: 'x', 'data-file': f.path, open: ui.file === f.path }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }), h('code', { style: 'color:var(--ink);font-weight:500' }, f.path), h('span', { class: 'meta' }, num(f.loc) + ' lines'), f.summary && h('span', { class: 'sub' }, f.summary)), h('div', { class: 'more', style: 'padding-left:16px' }, (f.symbols || []).length ? list(f.symbols.map((y) => fn(f, y))) : h('div', {}, 'No named functions were detected in this file.'))))), true) : (n.paths || []).length ? sec('Where it shows up', null, h('div', {}, n.paths.map((p, k) => [k ? ', ' : '', where(p)]))) : null];
+}
+
+// ---- navigation
+const NAV = ['overview', 'parts', 'tours', 'docs', 'start', 'buttons', 'apis', 'data', 'secrets', 'checks', 'scale', 'flags', 'ask'];
+const ICON = { overview: 'M3 3h10v10H3zM3 6.500h10', parts: 'M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3', tours: 'M4 12.500c0-5 8-2 8-8M4 14a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM12 5a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z', docs: 'M4 2h6l3 3v9H4zM10 2v3h3M6 8.500h5M6 11h5', start: 'M5 3l8 5-8 5z', buttons: 'M2 4.500h12v5H2zM9 8l1.500 6 1.300-2.300L14 13z', apis: 'M2 5.500h10M9 2.500l3 3-3 3M14 10.500H4M7 7.500l-3 3 3 3', data: 'M3 4c0-2.700 10-2.700 10 0v8c0 2.700-10 2.700-10 0zM3 4c0 2.700 10 2.700 10 0M3 8c0 2.700 10 2.700 10 0', secrets: 'M6 10.500a3 3 0 1 1 2.800-4H14v2.500h-1.700V7M11 6.500V9', checks: 'M3 3h10v10H3zM5.500 8l2 2 3.500-4', scale: 'M3 13V9.500M8 13V6M13 13V2.500', flags: 'M4 14V2M4 3h8l-2 2.500 2 2.500H4', ask: 'M3 3h10v7H8l-3 3v-3H3z' };
+const icon = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICON[k]); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.4'); p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('stroke-linecap', 'round'); s.append(p); return s; };
+function renderNav() { const nav = $('nav'); nav.replaceChildren(); for (const g of ['Understand', 'Trace', 'Review']) nav.append(h('div', {}, h('h2', {}, g), NAV.filter((k) => VIEWS[k].group === g).map((k) => { const c = VIEWS[k].count?.(); return h('button', { type: 'button', 'aria-current': ui.view === k && !ui.part ? 'page' : null, onclick: () => go(k) }, icon(k), h('b', { style: 'font-weight:inherit' }, VIEWS[k].name), c != null && h('span', {}, c)); }))); }
+let viewArg = null;
+function render() {
+  renderNav(); const panel = $('panel'); panel.hidden = !ui.open; panel.classList.toggle('wide', ui.wide); $('reopen').style.display = ui.open ? 'none' : 'flex';
+  const head = $('phead'); const n = ui.part && N[ui.part]; const inDoc = !n && ui.view === 'docs' && ui.doc;
+  head.replaceChildren(n || inDoc ? h('button', { type: 'button', class: 'crumb', onclick: () => { ui.part = null; ui.file = null; if (inDoc) ui.doc = null; render(); } }, '← ' + VIEWS[ui.view].name) : h('span', { class: 'crumb' }, VIEWS[ui.view].group),
+    h('div', {}, !small() && h('button', { type: 'button', class: 'tool', onclick: () => { ui.wide = !ui.wide; render(); } }, ui.wide ? 'Narrower' : 'Wider'), !small() && h('button', { type: 'button', class: 'tool', onclick: () => { ui.open = false; render(); } }, 'Close')));
+  const body = $('body'); body.replaceChildren(...(n ? partView(n) : VIEWS[ui.view].render(viewArg)).flat(9).filter(Boolean)); body.scrollTop = 0;
+  if (ui.file) body.querySelector(`details[data-file="${CSS.escape(ui.file)}"]`)?.scrollIntoView({ block: 'center' });
+  scene3d.apply?.();
+}
+function setLens(id, quiet) { ui.lens = id; for (const b of $('lens').querySelectorAll('[data-lens]')) b.setAttribute('aria-pressed', b.dataset.lens === id); renderKey(); if (!quiet) scene3d.apply?.(); }
+function go(view, arg) { if (ui.tour && view !== 'tours') { ui.tour = null; scene3d.thread?.(); } ui.view = view; ui.doc = null; ui.part = null; ui.file = null; ui.open = true; ui.trace = null; viewArg = arg || null; ui.focus = view === 'parts' && arg ? nodes.filter((n) => n.layer === arg).map((n) => n.id) : null; setLens({ data: 'data', flags: 'flags' }[view] || (['overview', 'parts', 'start', 'buttons', 'apis'].includes(view) ? 'layer' : ui.lens), true); render(); if (small()) $('panel').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }
+function openPart(id, file, noFly) { if (!N[id]) return; if (ui.tour) { ui.tour = null; scene3d.thread?.(); } ui.part = id; ui.file = file || null; ui.open = true; ui.trace = null; ui.focus = null; render(); if (!noFly) scene3d.frame?.([id, ...outOf(id).map((l) => l.to), ...into(id).map((l) => l.from)], id); }
+function tourTo(i) { const t = ui.tour; t.i = Math.max(0, Math.min(t.flow.steps.length - 1, i)); ui.view = 'tours'; ui.part = null; ui.open = true; render(); scene3d.thread?.(); scene3d.frame?.(t.flow.steps.map((s) => s.node), t.flow.steps[t.i].node); }
+function clearSel() { if (ui.tour) return; ui.part = null; ui.trace = null; ui.focus = null; ui.file = null; render(); }
+
+// ---- rail: title, search, footer
+$('repo-name').textContent = P.repo.name; $('repo-line').textContent = P.repo.oneLiner; $('repo-line').title = P.repo.oneLiner;
+{ const lv = S.policies.map((d) => P.policies[d.id]?.level || 'unknown'), bad = lv.filter((l) => l === 'risk').length, look = lv.filter((l) => l === 'attention').length;
+  $('strip').append(h('div', { class: 'sq' }, ['risk', 'attention', 'unknown', 'ok', 'na'].flatMap((l) => lv.filter((x) => x === l).map(() => h('i', { style: `--c:${TONE[l]}` })))), h('span', {}, h('b', {}, bad ? plural(bad, 'problem') : look ? `${look} worth a look` : 'All checks fine'), `${lv.length} checks`));
+  $('strip').addEventListener('click', () => go('checks')); }
+$('hide').addEventListener('click', () => document.body.classList.add('norail'));
+$('foot').textContent = `Read from the code on ${P.repo.generatedAt || ''}${P.repo.commit ? ', commit ' + P.repo.commit : ''}. Passport ${P.r3po}.`;
+$('reopen').firstElementChild.addEventListener('click', () => { ui.open = true; render(); });
+const q = $('q'), results = $('results');
+q.addEventListener('input', () => {
+  const t = q.value.trim().toLowerCase(); results.replaceChildren(); if (t.length < 2) { results.style.display = 'none'; return; }
+  const hits = [];
+  for (const n of nodes) {
+    if ((n.name + ' ' + n.summary).toLowerCase().includes(t)) hits.push({ n, title: n.name, sub: KIND[n.kind], w: n.name.toLowerCase().includes(t) ? 0 : 3 });
+    for (const a of n.actions || []) if (a.label.toLowerCase().includes(t)) hits.push({ n, title: `“${a.label}” ${a.kind}`, sub: a.does, w: 1 });
+    for (const r of n.routes || []) if (r.path.toLowerCase().includes(t)) hits.push({ n, title: `${r.method} ${r.path}`, sub: n.name, w: 1 });
+    for (const f of n.files || []) { if (f.path.toLowerCase().includes(t)) hits.push({ n, f, title: f.path.split('/').pop(), sub: f.path, w: 2 }); for (const y of f.symbols || []) if (y.name.toLowerCase().includes(t)) hits.push({ n, f, title: y.name + '()', sub: f.path, w: 1 }); }
+  }
+  hits.sort((a, b) => a.w - b.w);
+  for (const x of hits.slice(0, 9)) results.append(h('button', { type: 'button', onclick: () => { results.style.display = 'none'; q.value = ''; openPart(x.n.id, x.f?.path); } }, h('b', {}, x.title), h('small', {}, x.sub)));
+  if (!hits.length) results.append(h('button', { type: 'button', disabled: true }, h('b', {}, 'Nothing matches')));
+  results.style.display = 'block';
+});
+q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { q.value = ''; results.style.display = 'none'; q.blur(); } if (e.key === 'Enter') results.querySelector('button:not([disabled])')?.click(); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.find')) results.style.display = 'none'; if (!e.target.closest('#key') && !e.target.closest('[data-key]')) $('key').classList.remove('on'); });
+
+// ---- colour-by bar and key
+const SHAPES = { ui: 'M2 9h12v3H2z', entry: 'M8 2l5 3v6l-5 3-5-3V5z', service: 'M3 4h10v9H3z', job: 'M8 2l6 6-6 6-6-6z', ai: 'M8 1.5l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5L1.5 8l4.5-2z', datastore: 'M3 4c0-2.7 10-2.7 10 0v8c0 2.7-10 2.7-10 0zM3 4c0 2.7 10 2.7 10 0', schema: 'M2 4h12v2H2zM2 7.5h12v2H2zM2 11h12v2H2z', external: 'M8 1.5L13.5 8 8 14.5 2.5 8zM2.5 8h11', config: 'M8 2l6 11H2z', test: 'M8 2l5.5 4-2 6.5h-7L2.5 6z', tooling: 'M5 4h6l3 9H2z' };
+const glyph = (kind) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', SHAPES[kind]); p.setAttribute('fill', 'none'); p.setAttribute('stroke', INK); p.setAttribute('stroke-width', '1.3'); p.setAttribute('stroke-linejoin', 'round'); s.append(p); return s; };
+function renderKey() {
+  const used = S.kinds.filter((k) => nodes.some((n) => n.kind === k)); const li = (c, t) => h('li', {}, sw(c), t);
+  const colours = { layer: LAYERS.map((l) => li(LCOL[l.id], l.name)), data: [li('#c81e93', 'Personal data'), li(TONE.risk, 'Sensitive data'), li('#e0a100', 'Other data'), li(GHOST, 'None')], tenancy: [li(TONE.ok, 'Scoped by tenant'), li(unscoped(), 'Holds data, not scoped'), li(GHOST, 'Not relevant')], ai: [li('#0a9bb8', 'Calls or is an AI model'), li(GHOST, 'No AI')], flags: [li(TONE.risk, 'Problem'), li('#d98a00', 'Worth a look'), li(TONE.info, 'Good to know'), li(GHOST, 'No flags')] }[ui.lens];
+  $('key').replaceChildren(h('div', {}, h('h4', {}, 'Colour'), h('ul', { style: 'margin-top:8px' }, colours)), h('div', {}, h('h4', {}, 'Shape'), h('ul', { style: 'margin-top:8px' }, used.map((k) => h('li', {}, glyph(k), KIND[k])))), h('p', {}, 'Taller means more code. Lines run from a part to what it depends on.'));
+}
+$('lens').append(h('label', {}, 'Colour by'), ...LENSES.map(([id, name]) => h('button', { type: 'button', 'data-lens': id, 'aria-pressed': id === ui.lens, onclick: () => setLens(id) }, name)), h('span', { class: 'sep' }), h('button', { type: 'button', 'data-key': '1', onclick: () => $('key').classList.toggle('on') }, 'Key'));
+renderKey(); render();
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) clearSel(); });
+
+// ================================================================== the model
+function fallback(msg) { $('fallback').style.display = 'grid'; $('fallback').firstElementChild.textContent = msg; for (const id of ['views', 'lens', 'hint']) $(id).style.display = 'none'; }
+if (!window.THREE) return fallback('The 3D model could not load its renderer. Check your connection, or render the map with --offline. Everything in the panel still works.');
+const T = window.THREE, stage = $('model'), canvas = $('gl'), labelBox = $('labels'), tip = $('tip');
+let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { return fallback('This browser could not start WebGL, so the 3D model is unavailable. The panel has the same information.'); }
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setClearColor(0x000000, 0); renderer.outputEncoding = T.sRGBEncoding;
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 0.1, 900);
+scene.add(new T.HemisphereLight(0xffffff, 0xb9c1cb, 0.92)); const sun = new T.DirectionalLight(0xffffff, 0.5); sun.position.set(7, 16, 10); scene.add(sun);
+const col = (c) => new T.Color(c).convertSRGBToLinear();
+const W = 13, D = 8, SLAB = 0.1; let gap = 2.7;
+const layerY = (i) => (LAYERS.length - 1 - i) * gap;
+const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 6, 64, 64, 64); r.addColorStop(0, 'rgba(20,23,27,.55)'); r.addColorStop(.5, 'rgba(20,23,27,.18)'); r.addColorStop(1, 'rgba(20,23,27,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+const blob = (w, d, op) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m; };
+
+// floors: frosted sheets with a coloured edge, drawn bottom to top over the solid parts
+const floors = LAYERS.map((L, i) => {
+  const g = new T.Group(); g.position.y = layerY(i); scene.add(g); const order = (LAYERS.length - i) * 10;
+  const sheet = new T.Mesh(new T.BoxGeometry(W, SLAB, D), new T.MeshBasicMaterial({ color: col('#ffffff').lerp(col(LCOL[L.id]), .1), transparent: true, opacity: .34, depthWrite: false })); sheet.renderOrder = order; sheet.userData.layer = L.id; g.add(sheet);
+  const edge = new T.LineSegments(new T.EdgesGeometry(sheet.geometry), new T.LineBasicMaterial({ color: col(LCOL[L.id]) })); edge.renderOrder = order + 2; g.add(edge);
+  const count = nodes.filter((n) => n.layer === L.id).length;
+  const tag = h('div', { class: 'ltag', style: `--c:${LTXT[L.id]}` }, L.name, h('small', {}, count ? plural(count, 'part') : 'empty')); labelBox.append(tag);
+  return { g, sheet, id: L.id, order, tag, tw: 0 };
+});
+const table = blob(W * 1.9, D * 2.1, .5); table.position.y = -1.2; table.renderOrder = 1; scene.add(table);
+
+function shape(kind, hgt) {
+  switch (kind) {
+    case 'ui': return new T.BoxGeometry(1.5, hgt, 1.0); case 'entry': return new T.CylinderGeometry(.66, .66, hgt, 6); case 'job': return new T.CylinderGeometry(.7, .7, hgt, 4);
+    case 'datastore': return new T.CylinderGeometry(.62, .62, hgt, 40); case 'schema': return new T.BoxGeometry(1.35, hgt, .95); case 'ai': return new T.IcosahedronGeometry(.6, 1);
+    case 'external': return new T.OctahedronGeometry(.66, 0); case 'config': return new T.ConeGeometry(.72, hgt, 4); case 'tooling': return new T.CylinderGeometry(.36, .72, hgt, 4);
+    case 'test': return new T.DodecahedronGeometry(.52, 0); default: return new T.BoxGeometry(1.08, hgt, 1.08);
+  }
+}
+const FLOAT = { ai: .5, external: .5, test: .12 };
+const heightOf = (n) => { const b = Math.min(2.0, .3 + .55 * Math.log10(1 + (n.loc || 0) / 40)); return n.kind === 'ui' ? Math.max(.24, b * .62) : n.kind === 'schema' ? Math.max(.3, b * .6) : n.kind === 'datastore' ? 1.05 : n.kind === 'config' || n.kind === 'tooling' ? .8 : ['ai', 'external'].includes(n.kind) ? 1.2 : n.kind === 'test' ? 1.0 : b; };
+const V = {}, pickables = floors.map((f) => f.sheet), placed = {};
+LAYERS.forEach((L, li) => {
+  const ns = nodes.filter((n) => n.layer === L.id); if (!ns.length) return;
+  const want = (n, i) => { const xs = [...outOf(n.id).map((l) => l.to), ...into(n.id).map((l) => l.from)].filter((id) => placed[id]).map((id) => placed[id].x); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : (i / Math.max(1, ns.length - 1) - .5) * W * .6; };
+  const order = ns.map((n, i) => ({ n, w: want(n, i) })).sort((a, b) => a.w - b.w).map((o) => o.n);
+  const cols = Math.min(order.length, Math.max(1, Math.ceil(Math.sqrt(order.length * (W / D) * .9)))), rows = Math.ceil(order.length / cols);
+  const cw = (W - 1.2) / cols, cd = (D - 1.4) / rows, sc = Math.min(1, cw / 2.0, cd / 1.75);
+  order.forEach((n, k) => {
+    const c = Math.floor(k / rows), r = k % rows, inCol = Math.min(rows, order.length - c * rows);
+    const x = -W / 2 + .6 + cw * (c + .5), z = -D / 2 + .7 + (D - 1.4) * ((r + .5) / inCol); placed[n.id] = { x, z };
+    const hgt = heightOf(n) * (sc < 1 ? Math.max(sc, .7) : 1), fl = FLOAT[n.kind] || 0, solid = !['ai', 'external', 'test'].includes(n.kind);
+    const g = new T.Group(); g.position.set(x, SLAB / 2, z); g.scale.set(sc, 1, sc); floors[li].g.add(g);
+    const c0 = col(LCOL[n.layer]);
+    const mat = new T.MeshStandardMaterial({ color: c0.clone(), roughness: .86, metalness: 0, flatShading: !['datastore'].includes(n.kind) });
+    const geo = shape(n.kind, hgt), mesh = new T.Mesh(geo, mat); mesh.position.y = solid ? hgt / 2 : fl + .62; if (['job', 'config', 'tooling'].includes(n.kind)) mesh.rotation.y = Math.PI / 4;
+    mesh.userData.node = n.id; g.add(mesh); pickables.push(mesh);
+    const eMat = new T.LineBasicMaterial({ color: c0.clone().lerp(col(INK), .45), transparent: true, opacity: .55 });
+    const edges = new T.LineSegments(new T.EdgesGeometry(geo, 25), eMat); edges.position.copy(mesh.position); edges.rotation.copy(mesh.rotation); g.add(edges);
+    if (n.kind === 'datastore') for (const y of [.34, .67]) { const band = new T.Mesh(new T.TorusGeometry(.622, .012, 6, 48), eMat); band.rotation.x = Math.PI / 2; band.position.y = hgt * y; g.add(band); }
+    if (n.kind === 'schema') for (const y of [.34, .67]) { const ln = new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(1.35, .95)), eMat); ln.rotation.x = Math.PI / 2; ln.position.y = hgt * y; g.add(ln); }
+    if (!solid) { const stem = new T.Mesh(new T.CylinderGeometry(.012, .012, mesh.position.y, 6), new T.MeshBasicMaterial({ color: col(INK), transparent: true, opacity: .35 })); stem.position.y = mesh.position.y / 2; g.add(stem); }
+    const sh = blob(solid ? 2.5 : 1.5, solid ? 2.1 : 1.5, solid ? .5 : .32); sh.position.set(.12, .012, .14); sh.renderOrder = floors[li].order + 1; g.add(sh);
+    const lbl = h('div', { class: 'lbl' }, h('span', {}, n.name)); labelBox.append(lbl);
+    V[n.id] = { n, g, mesh, edges, mat, eMat, lbl, li, x, z, sc, top: solid ? hgt : fl + 1.25, mid: mesh.position.y, target: c0.clone(), lift: 0, liftTo: 0, lw: 0 };
+  });
+});
+const worldOf = (id, y) => { const v = V[id]; return new T.Vector3(v.x, layerY(v.li) + SLAB / 2 + y, v.z); };
+const ring = new T.Mesh(new T.RingGeometry(1.02, 1.09, 64), new T.MeshBasicMaterial({ color: col(INK), side: T.DoubleSide, transparent: true, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; ring.renderOrder = 999;
+
+// lines: quiet ink at rest, strong when they matter
+const linkGroup = new T.Group(); scene.add(linkGroup); let LV = [];
+function curveFor(a, b) {
+  const A = V[a], B = V[b];
+  if (A.li === B.li) { const p0 = worldOf(a, A.mid), p1 = worldOf(b, B.mid), mid = p0.clone().add(p1).multiplyScalar(.5); mid.y += .9 + p0.distanceTo(p1) * .16; return new T.QuadraticBezierCurve3(p0, mid, p1); }
+  const down = B.li > A.li, p0 = worldOf(a, down ? -SLAB : A.top), p1 = worldOf(b, down ? B.top + .04 : -SLAB), dy = p1.y - p0.y;
+  return new T.CubicBezierCurve3(p0, p0.clone().add(new T.Vector3(0, dy * .55, 0)), p1.clone().sub(new T.Vector3(0, dy * .55, 0)), p1);
+}
+function buildLinks() {
+  for (const o of [...linkGroup.children]) { linkGroup.remove(o); o.geometry?.dispose(); }
+  LV = links.map((l, i) => {
+    const curve = curveFor(l.from, l.to); const mat = new T.MeshBasicMaterial({ color: col(INK), transparent: true, opacity: .16 });
+    const tube = new T.Mesh(new T.TubeGeometry(curve, 30, Math.min(.022, .009 + .003 * Math.log2(1 + (l.weight || 1))), 6), mat); linkGroup.add(tube);
+    const head = new T.Mesh(new T.ConeGeometry(.055, .17, 10), mat); head.position.copy(curve.getPoint(.985)); head.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), curve.getTangent(.985).normalize()); linkGroup.add(head);
+    const dot = new T.Mesh(new T.SphereGeometry(.06, 10, 8), new T.MeshBasicMaterial({ color: col(INK) })); dot.visible = false; linkGroup.add(dot);
+    return { l, curve, mat, dot, off: (i * .37) % 1, op: .16, opTo: .16, target: col(INK) };
+  });
+}
+const threadGroup = new T.Group(); scene.add(threadGroup);
+scene3d.thread = () => {
+  for (const o of [...threadGroup.children]) { threadGroup.remove(o); o.geometry.dispose(); }
+  for (const v of Object.values(V)) v.lbl.querySelector('em')?.remove();
+  const t = ui.tour; if (!t) return;
+  t.flow.steps.forEach((s, i) => { const v = V[s.node]; if (v && !v.lbl.querySelector('em')) v.lbl.prepend(h('em', {}, i + 1)); });
+  const m = new T.MeshBasicMaterial({ color: col(INK) });
+  for (let i = 1; i <= t.i; i++) { const a = t.flow.steps[i - 1].node, b = t.flow.steps[i].node; if (a !== b && V[a] && V[b]) threadGroup.add(new T.Mesh(new T.TubeGeometry(curveFor(a, b), 30, .045, 8), m)); }
+};
+function relayout() { floors.forEach((f, i) => { f.g.position.y = layerY(i); }); buildLinks(); scene3d.thread(); scene3d.apply(); }
+
+// opening a part raises one small tower per key file
+const towerGroup = new T.Group(); let towerFor = null;
+function towers() {
+  const id = ui.part && V[ui.part] ? ui.part : null; if (id === towerFor) return; towerFor = id;
+  for (const o of [...towerGroup.children]) { towerGroup.remove(o); pickables.splice(pickables.indexOf(o), 1); o.geometry.dispose(); }
+  towerGroup.parent?.remove(towerGroup); ring.parent?.remove(ring);
+  for (const v of Object.values(V)) v.liftTo = 0;
+  const v = id && V[id]; if (!v) return; v.g.add(ring);
+  if (!(v.n.files || []).length || ['ai', 'external', 'test', 'datastore', 'config', 'tooling'].includes(v.n.kind)) return;
+  const fs = v.n.files.slice(0, 12), fw = v.n.kind === 'ui' ? 1.3 : v.n.kind === 'schema' ? 1.15 : .8, fd = v.n.kind === 'ui' ? .82 : v.n.kind === 'schema' ? .78 : .8;
+  const cols = Math.ceil(Math.sqrt(fs.length * fw / fd)), rows = Math.ceil(fs.length / cols), cw = fw / cols, cd = fd / rows;
+  fs.forEach((f, k) => { const hh = .16 + .34 * Math.log10(1 + f.loc / 10), tc = col(LCOL[v.n.layer]).lerp(col('#ffffff'), .5); const m = new T.Mesh(new T.BoxGeometry(cw * .7, hh, cd * .7), new T.MeshStandardMaterial({ color: tc, roughness: .9 })); m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry), new T.LineBasicMaterial({ color: col(INK), transparent: true, opacity: .28 }))); m.position.set(-fw / 2 + cw * (k % cols + .5), v.top + hh / 2 + .01, -fd / 2 + cd * (Math.floor(k / cols) + .5)); m.userData.file = f.path; m.userData.node = id; towerGroup.add(m); pickables.push(m); });
+  v.g.add(towerGroup); v.liftTo = .55;
+}
+
+// ---- camera: turn, move, zoom at the cursor, frame anything
+const cam = { th: -.6, ph: 1.12, r: 60, t: new T.Vector3() }, goal = { th: -.6, ph: 1.12, r: 60, t: new T.Vector3() };
+let size = { w: 1, h: 1 }, off = 0, offTo = 0, userMoved = false;
+const vfov = () => camera.fov * Math.PI / 360;
+const freeW = () => size.w - (ui.open && !small() ? $('panel').offsetWidth : 0);
+const fitR = (span = Math.hypot(W, D) * .58, tall = layerY(0) + 3.4) => Math.max(tall / 2 / Math.tan(vfov()), span / Math.tan(vfov()) / Math.max(.3, freeW() / size.h)) * 1.62;
+scene3d.fit = () => { userMoved = false; goal.th = -.6; goal.ph = 1.12; goal.t.set(0, layerY(0) * .43, 0); goal.r = fitR(); };
+scene3d.frame = (ids, centre) => { const pts = ids.filter((x) => V[x]).map((x) => worldOf(x, V[x].top / 2)); if (!pts.length) return; userMoved = true; const box = new T.Box3().setFromPoints(pts), c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3()); if (centre && V[centre]) c.lerp(worldOf(centre, V[centre].top / 2), .35); goal.t.copy(c); goal.r = Math.min(fitR(), Math.max(fitR() * .6, fitR(Math.hypot(s.x, s.z) / 2 + 2.6, s.y + 4.2))); if (goal.ph < .45) goal.ph = 1.05; };
+const clampR = (r) => Math.max(2.5, Math.min(320, r));
+const ray = new T.Raycaster(), mouse = new T.Vector2(), plane = new T.Plane(), hitPt = new T.Vector3();
+const setMouse = (e) => { const r = canvas.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, camera); };
+function zoom(factor, e) { userMoved = true; const r0 = goal.r; goal.r = clampR(goal.r * factor); const f = goal.r / r0; if (e) { setMouse(e); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()), cam.t); if (ray.ray.intersectPlane(plane, hitPt)) goal.t.copy(hitPt).add(goal.t.clone().sub(hitPt).multiplyScalar(f)); } }
+function pan(dx, dy) { userMoved = true; const s = 2 * goal.r * Math.tan(vfov()) / size.h; goal.t.addScaledVector(new T.Vector3().setFromMatrixColumn(camera.matrix, 0), -dx * s).addScaledVector(new T.Vector3().setFromMatrixColumn(camera.matrix, 1), dy * s); }
+const drag = { on: false, pan: false, x: 0, y: 0, moved: 0, pts: new Map(), pinch: 0, cx: 0, cy: 0 }; let space = false;
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); drag.pts.set(e.pointerId, [e.clientX, e.clientY]); drag.on = true; drag.pan = e.button !== 0 || e.shiftKey || space; drag.x = e.clientX; drag.y = e.clientY; drag.moved = 0; drag.pinch = 0; canvas.classList.add('drag'); tip.style.display = 'none'; });
+canvas.addEventListener('pointermove', (e) => {
+  if (drag.pts.has(e.pointerId)) drag.pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (drag.pts.size === 2) { const [a, b] = [...drag.pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2; if (drag.pinch) { goal.r = clampR(goal.r * drag.pinch / d); pan(cx - drag.cx, cy - drag.cy); } drag.pinch = d; drag.cx = cx; drag.cy = cy; drag.moved = 99; return; }
+  if (!drag.on) return hover(e);
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved < 4) return;
+  if (drag.pan) pan(dx, dy); else { userMoved = true; goal.th -= dx * .006; goal.ph = Math.max(.03, Math.min(1.555, goal.ph - dy * .005)); }
+});
+const endDrag = (e) => { drag.pts.delete(e.pointerId); if (!drag.on) return; drag.on = drag.pts.size > 0; canvas.classList.remove('drag'); if (drag.moved < 5 && e.type === 'pointerup') click(e); };
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerleave', () => { tip.style.display = 'none'; ui.hover = null; canvas.classList.remove('hot'); });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * (e.ctrlKey ? .01 : .0012)), e); }, { passive: false });
+canvas.addEventListener('dblclick', (e) => { const u = pick(e); if (u?.node) scene3d.frame([u.node], u.node); else scene3d.fit(); });
+document.addEventListener('keyup', (e) => { if (e.code === 'Space') space = false; });
+document.addEventListener('keydown', (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(), step = 70;
+  if (e.code === 'Space') { if (e.target === document.body || e.target === canvas) { space = true; e.preventDefault(); } return; }
+  const act = { arrowleft: () => pan(step, 0), a: () => pan(step, 0), arrowright: () => pan(-step, 0), d: () => pan(-step, 0), arrowup: () => pan(0, step), w: () => pan(0, step), arrowdown: () => pan(0, -step), s: () => pan(0, -step), q: () => { goal.th += .26; }, e: () => { goal.th -= .26; }, '+': () => zoom(.8), '=': () => zoom(.8), '-': () => zoom(1.25), f: () => scene3d.fit(), '0': () => scene3d.fit() }[k];
+  if (act && (e.target === document.body || e.target === canvas || e.target.closest('#model .bar'))) { act(); e.preventDefault(); }
+});
+function pick(e) { setMouse(e); const hit = ray.intersectObjects(pickables, false); const first = hit.find((x) => x.object.userData.node) || hit[0]; return first && hit[0].object.userData.layer && first.distance - hit[0].distance > 4 ? hit[0].object.userData : first?.object.userData; }
+function hover(e) {
+  const u = pick(e), id = u?.node || null; ui.hover = id; canvas.classList.toggle('hot', !!u); if (!u) { tip.style.display = 'none'; return; }
+  const r = stage.getBoundingClientRect();
+  if (u.file) tip.replaceChildren(h('b', {}, u.file.split('/').pop()), h('span', {}, u.file));
+  else if (id) tip.replaceChildren(h('b', {}, N[id].name), h('span', {}, N[id].summary.length > 130 ? N[id].summary.slice(0, 128) + '…' : N[id].summary));
+  else { const L = LAYERS[LIDX[u.layer]]; tip.replaceChildren(h('b', {}, L.name), h('span', {}, L.description)); }
+  tip.style.display = 'block'; tip.style.left = Math.max(8, Math.min(e.clientX - r.left + 16, r.width - 316)) + 'px'; tip.style.top = (e.clientY - r.top + 18) + 'px';
+}
+function click(e) { const u = pick(e); if (ui.tour) return; if (!u) return clearSel(); if (u.file) openPart(u.node, u.file, true); else if (u.node) openPart(u.node); else go('parts', u.layer); }
+
+// ---- state to scene
+scene3d.apply = () => {
+  if (!scene3d.ready) return;
+  const fs = focusSet(), sel = ui.part && V[ui.part] ? ui.part : null;
+  for (const v of Object.values(V)) { const dim = fs && !fs.has(v.n.id); v.target = col(dim ? '#e2e6ea' : partColor(v.n)); v.dimmed = dim; v.lbl.classList.toggle('dim', !!dim); v.lbl.classList.toggle('sel', v.n.id === sel || (ui.tour && ui.tour.flow.steps[ui.tour.i].node === v.n.id)); }
+  for (const x of LV) { const { l } = x, lit = linkLit(l); let on = null;
+    if (ui.tour) on = false; else if (ui.trace) on = fs.has(l.from) && fs.has(l.to); else if (sel) on = l.from === sel || l.to === sel; else if (fs) on = fs.has(l.from) && fs.has(l.to);
+    x.opTo = on === true ? .95 : on === false ? .05 : ui.lens === 'layer' ? .16 : lit ? .95 : .05; x.strong = on === true || (on === null && lit);
+    x.target = col(on === null && lit ? { data: '#c81e93', ai: '#0a9bb8', tenancy: TONE.ok }[ui.lens] : INK); }
+  towers();
+};
+
+// ---- frame loop
+const WHITE = col('#ffffff'), INKC = col(INK), tmp = new T.Vector3(), tmpc = new T.Color(), CORNERS = [[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]];
+function resize() { const w = stage.clientWidth, hh = stage.clientHeight; if (!w || !hh || (w === size.w && hh === size.h)) return; size = { w, h: hh }; renderer.setSize(w, hh, false); camera.aspect = w / hh; camera.updateProjectionMatrix(); off = -1; if (!userMoved) scene3d.fit(); }
+new ResizeObserver(resize).observe(stage); new ResizeObserver(() => { if (!userMoved && scene3d.ready) scene3d.fit(); }).observe($('panel'));
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const time = now / 1000, k = reduce ? 1 : 1 - Math.pow(.0012, dt);
+  offTo = (size.w - freeW()) / 2; if (Math.abs(off - offTo) > .5) { off = reduce || off < 0 ? offTo : off + (offTo - off) * k; camera.setViewOffset(size.w, size.h, off, 0, size.w, size.h); }
+  cam.th += (goal.th - cam.th) * k; cam.ph += (goal.ph - cam.ph) * k; cam.r += (goal.r - cam.r) * k; cam.t.lerp(goal.t, k);
+  camera.position.set(cam.t.x + cam.r * Math.sin(cam.ph) * Math.sin(cam.th), cam.t.y + cam.r * Math.cos(cam.ph), cam.t.z + cam.r * Math.sin(cam.ph) * Math.cos(cam.th)); camera.lookAt(cam.t);
+  const sel = ui.part && V[ui.part] ? ui.part : null;
+  for (const v of Object.values(V)) {
+    tmpc.copy(v.target); if (v.n.id === ui.hover && !v.dimmed) tmpc.lerp(WHITE, .22); v.mat.color.lerp(tmpc, .18); v.eMat.color.lerp(tmpc.copy(v.target).lerp(INKC, v.dimmed ? .12 : .45), .18);
+    const up = v.n.id === sel ? .14 : 0; v.g.position.y += (SLAB / 2 + up - v.g.position.y) * .2; v.lift += (v.liftTo - v.lift) * .2;
+    if (!reduce && ['ai', 'external', 'test'].includes(v.n.kind)) v.mesh.rotation.y = v.edges.rotation.y = time * .25 + v.x;
+  }
+  for (const x of LV) { x.op += (x.opTo - x.op) * .18; x.mat.opacity = x.op; x.mat.color.lerp(x.target, .18); x.dot.visible = !!x.strong && x.op > .5 && !reduce; if (x.dot.visible) { x.dot.position.copy(x.curve.getPoint((time * .22 + x.off) % 1)); x.dot.material.color.copy(x.mat.color); } }
+  renderer.render(scene, camera);
+  const boxes = [], items = Object.values(V).map((v) => { tmp.copy(worldOf(v.n.id, v.top + .14 + v.lift)).project(camera); return { v, x: (tmp.x * .5 + .5) * size.w, y: (-tmp.y * .5 + .5) * size.h, z: tmp.z, pr: (v.n.id === sel ? 1e9 : 0) + (v.n.id === ui.hover ? 1e8 : 0) + (v.dimmed ? 0 : 1e6) + (v.n.loc || 0) + (20 - tmp.z * 10) }; }).sort((a, b) => b.pr - a.pr);
+  for (const it of items) { const { v } = it; if (!v.lw) v.lw = v.lbl.offsetWidth; const w = v.lw, bx = it.x - w / 2, by = it.y - 26; const clash = it.z > 1 || bx < -w || by < -24 || bx > size.w || by > size.h || boxes.some((b) => bx < b[0] + b[2] + 6 && bx + w + 6 > b[0] && by < b[1] + 25 && by + 25 > b[1]); v.lbl.classList.toggle('off', clash && it.pr < 1e8); if (!clash || it.pr >= 1e8) { boxes.push([bx, by, w]); v.lbl.style.transform = `translate(${bx.toFixed(1)}px,${by.toFixed(1)}px)`; } }
+  floors.forEach((f, i) => { let bx = 1e9, by = 0; for (const [x, z] of CORNERS) { tmp.set(x, layerY(i), z).project(camera); const sx = (tmp.x * .5 + .5) * size.w; if (sx < bx) { bx = sx; by = (-tmp.y * .5 + .5) * size.h; } } if (!f.tw) f.tw = f.tag.offsetWidth; f.tag.style.opacity = cam.ph < .4 ? 0 : 1; f.tag.style.transform = `translate(${Math.max(6, bx - f.tw - 14).toFixed(1)}px,${(by - 14).toFixed(1)}px)`; });
+  requestAnimationFrame(frame);
+}
+
+// ---- view bar
+$('views').append(h('button', { type: 'button', id: 'menu', onclick: () => document.body.classList.remove('norail') }, 'Menu'), h('button', { type: 'button', title: 'Zoom out (−)', 'aria-label': 'Zoom out', onclick: () => zoom(1.25) }, '−'), h('button', { type: 'button', title: 'Zoom in (+)', 'aria-label': 'Zoom in', onclick: () => zoom(.8) }, '+'), h('button', { type: 'button', title: 'Fit everything (F)', onclick: () => scene3d.fit() }, 'Fit'), h('span', { class: 'sep' }),
+  h('button', { type: 'button', onclick: () => { userMoved = true; goal.ph = .04; goal.th = 0; goal.t.set(0, layerY(0) / 2, 0); goal.r = fitR(Math.hypot(W, D) * .56, D + 2); } }, 'Top'),
+  h('button', { type: 'button', onclick: () => { userMoved = true; goal.ph = 1.5; goal.th = 0; goal.t.set(0, layerY(0) / 2, 0); goal.r = fitR(W * .56); } }, 'Side'), h('span', { class: 'sep' }),
+  h('label', { for: 'gap' }, 'Spread', h('input', { id: 'gap', type: 'range', min: 1.4, max: 6, step: .1, value: gap, oninput: (e) => { gap = +e.target.value; relayout(); if (!userMoved) scene3d.fit(); } })));
+
+resize(); scene3d.ready = true; relayout(); scene3d.fit(); Object.assign(cam, { th: goal.th - (reduce ? 0 : .35), ph: goal.ph, r: goal.r * (reduce ? 1 : 1.18) }); cam.t.copy(goal.t);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "r3po",
+  "version": "0.1.0",
+  "description": "A passport and a 3D map for any code repository. Same layers, same checks, same documents.",
+  "type": "module",
+  "bin": { "r3po": "skill/r3po/scripts/r3po.mjs" },
+  "files": ["skill", "README.md", "LICENSE"],
+  "scripts": { "test": "node test/smoke.mjs", "r3po": "node skill/r3po/scripts/r3po.mjs" },
+  "engines": { "node": ">=18" },
+  "keywords": ["documentation", "onboarding", "architecture", "visualization", "3d", "agent-skills", "claude", "codex", "cursor", "antigravity"],
+  "license": "MIT"
+}
