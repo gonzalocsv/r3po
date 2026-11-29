@@ -93,6 +93,8 @@ The bar under the model recolours it to answer one question. Parts that are not 
 
 Selecting a part draws an ink ring around it, lifts it slightly, turns its label black, pales everything it is not connected to, and raises one small tower per key file on top of it. Opening a button, an API route, a secret or a check in the panel highlights the parts involved in the same way.
 
+Opening a file, or a check, shows the lines the map is standing on. The text is the file, set as text. The cited line has a thin ink bar. A long file shows those stretches, not every line. A file that can hold a secret is named and not shown. A lockfile is named and not shown.
+
 ## Tours
 
 A tour numbers the parts in a flow, moves the camera to keep them in view, and draws a thick ink thread along the steps taken so far.

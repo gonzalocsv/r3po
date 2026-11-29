@@ -116,6 +116,8 @@ assert.ok(/\/tickets\/\{ticket_id\}\/draft/.test(doc('API.md')) && /Signed-in us
 assert.ok(/Personal data/.test(doc('DATA.md')) && /How it could scale/.test(doc('ARCHITECTURE.md')) && /uvicorn/.test(doc('SETUP.md')));
 assert.ok(html.startsWith('<!DOCTYPE html>') && html.includes('"r3po":"0.1"') && !html.includes('__R3PO_DATA__') && !html.includes('_hints'));
 assert.ok(!html.includes(fakeKey) && !md.includes(fakeKey), 'the secret value must not reach the outputs');
+assert.ok(html.includes('def read_ticket') && html.includes('[redacted]'), 'the map should show the cited source and redact secrets');
+assert.ok(!html.includes('worktree copy'), 'a worktree copy must not be embedded');
 assert.ok(md.includes('## Checks') && md.includes('## In short') && doc('ARCHITECTURE.md').includes('Draft a reply'));
 p = JSON.parse(fs.readFileSync(path.join(root, '.r3po/passport.json'), 'utf8'));
 assert.equal(p.policies.tenancy.model, 'multi-tenant');

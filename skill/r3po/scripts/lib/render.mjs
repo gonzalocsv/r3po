@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STANDARD } from './catalog.mjs';
+import { STANDARD, SIGNALS, LOCKFILES } from './catalog.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS = path.join(here, '..', '..', 'assets');
@@ -12,9 +12,78 @@ export const THREE_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/t
 
 export const strip = (v) => Array.isArray(v) ? v.map(strip) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !k.startsWith('_')).map(([k, x]) => [k, strip(x)])) : v;
 
-export function renderHtml(passport, { offline = false, docs = [] } = {}) {
+const PAD = 8;
+const WHOLE = 120;
+
+function hiddenReason(rel) {
+  const base = rel.split('/').pop();
+  if (/(^|\/)\.env(\.|$)/.test(rel) && !/\.(example|sample|template|dist|defaults?)$/.test(base)) return 'This file can hold secret values, so it is not shown.';
+  if (LOCKFILES.includes(base)) return 'A lockfile. The map records that it exists, not what is in it.';
+  return null;
+}
+
+function collectPlaces(p) {
+  const places = new Map();
+  const add = (filePath, line, whole) => {
+    if (typeof filePath !== 'string' || !filePath || filePath.endsWith('/')) return;
+    const e = places.get(filePath) || { lines: new Set(), whole: false };
+    if (whole) e.whole = true;
+    if (Number.isInteger(line) && line > 0) e.lines.add(line);
+    places.set(filePath, e);
+  };
+  for (const n of p.nodes || []) {
+    for (const f of n.files || []) { add(f.path, null, true); for (const s of f.symbols || []) add(f.path, s.line, false); }
+    for (const r of n.routes || []) add(r.file, r.line, false);
+    for (const a of n.actions || []) add(a.file, a.line, false);
+    for (const t of n.tables || []) add(t.file, t.line, false);
+  }
+  const evid = (list) => { for (const e of list || []) add(e.path, e.line, false); };
+  for (const pol of Object.values(p.policies || {})) if (pol && typeof pol === 'object') evid(pol.evidence);
+  for (const f of p.flags || []) evid(f.evidence);
+  for (const pt of p.scale?.points || []) evid(pt.evidence);
+  return places;
+}
+
+/** Lines the map points at, read at render time. Secret-shaped strings are redacted. Files that can hold values are named and not included. */
+export function buildSources(passport, root) {
+  if (!root) return {};
+  const rootAbs = path.resolve(root);
+  const out = {};
+  for (const [rel, place] of collectPlaces(passport)) {
+    const why = hiddenReason(rel);
+    if (why) { out[rel] = { hidden: why }; continue; }
+    const abs = path.resolve(rootAbs, rel);
+    if (abs !== rootAbs && !abs.startsWith(rootAbs + path.sep)) continue;
+    let text;
+    try {
+      const st = fs.statSync(abs);
+      if (!st.isFile() || st.size > 400_000) continue;
+      const buf = fs.readFileSync(abs);
+      if (buf.includes(0)) continue;
+      text = buf.toString('utf8');
+    } catch { continue; }
+    const lines = text.split('\n');
+    if (lines.length && lines.at(-1) === '') lines.pop();
+    const focus = [...place.lines].filter((n) => n <= lines.length).sort((a, b) => a - b);
+    let spans;
+    if (place.whole && lines.length <= WHOLE) spans = [{ at: 1, text: lines.join('\n') }];
+    else if (focus.length) {
+      const windows = focus.map((n) => [Math.max(1, n - PAD), Math.min(lines.length, n + PAD)]);
+      windows.sort((a, b) => a[0] - b[0]);
+      const merged = [];
+      for (const w of windows) { const last = merged.at(-1); if (last && w[0] <= last[1] + 1) last[1] = Math.max(last[1], w[1]); else merged.push([...w]); }
+      spans = merged.map(([a, b]) => ({ at: a, text: lines.slice(a - 1, b).join('\n') }));
+    } else if (place.whole) spans = [{ at: 1, text: lines.slice(0, 60).join('\n') }];
+    else continue;
+    for (const s of spans) s.text = s.text.replace(SIGNALS.secretLiteral, '[redacted]');
+    out[rel] = { lines: lines.length, spans };
+  }
+  return out;
+}
+
+export function renderHtml(passport, { offline = false, docs = [], root = null } = {}) {
   const tpl = fs.readFileSync(path.join(ASSETS, 'viewer.html'), 'utf8');
-  const data = JSON.stringify({ passport: strip(passport), standard: STANDARD, docs }).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16));
+  const data = JSON.stringify({ passport: strip(passport), standard: STANDARD, docs, sources: buildSources(passport, root) }).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16));
   const three = offline
     ? `<script>${fs.readFileSync(path.join(ASSETS, 'three.min.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`
     : `<script src="${THREE_CDN}"></script>`;

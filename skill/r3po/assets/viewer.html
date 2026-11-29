@@ -151,6 +151,10 @@ button.step:hover { border-color: var(--ink); } .chain .step.mono { font: 12.5px
 .fields span.s { background: #14171b; color: #fff; font-weight: 500; }
 pre.cmd { margin: 0; padding: 14px 16px; background: var(--ink); color: #f1f3f5; border-radius: 10px; font: 13px/1.7 var(--mono); overflow-x: auto; }
 pre.cmd i { color: #9aa3ae; font-style: normal; }
+.src { margin: 0 0 8px; padding: 8px 0; background: var(--wash); border-radius: 8px; overflow-x: auto; font: 12px/1.55 var(--mono); color: var(--ink); }
+.src div { white-space: pre; padding-right: 14px; } .src .ln { display: inline-block; width: 3.4em; margin-right: 14px; text-align: right; color: var(--ink-3); user-select: none; }
+.src div.hit { background: rgba(20, 23, 27, .06); box-shadow: inset 2px 0 var(--ink); }
+.src .gap { font: 12px/1.4 var(--sans); color: var(--ink-3); padding: 6px 14px; white-space: normal; }
 .btn { display: inline-flex; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--rule-2); font-weight: 600; font-size: 14px; }
 .btn:hover { border-color: var(--ink); } .btn.solid { background: var(--ink); color: #fff; border-color: var(--ink); } .btn[disabled] { opacity: .45; cursor: default; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -208,7 +212,7 @@ ul.bul li::before { content: ""; position: absolute; left: 2px; top: .62em; widt
 <script>
 (() => {
 'use strict';
-const { passport: P, standard: S, docs: DOCS = [] } = JSON.parse(document.getElementById('r3po-data').textContent);
+const { passport: P, standard: S, docs: DOCS = [], sources: SOURCES = {} } = JSON.parse(document.getElementById('r3po-data').textContent);
 const $ = (id) => document.getElementById(id);
 // Every string from the passport is added as a text node, never as markup.
 function h(tag, props, ...kids) {
@@ -280,7 +284,30 @@ const list = (...rows) => h('div', { class: 'list' }, rows);
 const partBtn = (n, sub, meta) => h('button', { type: 'button', class: 'row', onclick: () => openPart(n.id), onmouseenter: () => peek(n.id), onmouseleave: () => peek(null) }, h('span', { class: 'lead-in' }, sw(LCOL[n.layer])), h('b', {}, n.name), h('span', { class: 'meta' }, meta ?? ''), h('span', { class: 'sub' }, sub ?? n.summary));
 const stepBtn = (n) => h('button', { type: 'button', class: 'step', onclick: (e) => { e.preventDefault(); openPart(n.id); } }, n.name);
 const where = (path, line) => h('code', {}, path + (line ? ':' + line : ''));
-const evidence = (items) => list((items || []).map((e) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }), where(e.path, e.line), h('span', {}), e.note && h('span', { class: 'sub' }, e.note))));
+function sourceBlock(path, focusLine) {
+  const src = SOURCES[path]; if (!src) return null;
+  if (src.hidden) return h('p', { class: 'small' }, src.hidden);
+  let spans = src.spans || [];
+  if (focusLine) {
+    const hit = spans.filter((span) => { const n = String(span.text ?? '').split('\n').length; return focusLine >= span.at && focusLine < span.at + n; });
+    spans = (hit.length ? hit : spans).map((span) => {
+      const rows = String(span.text ?? '').split('\n');
+      if (rows.length <= 17) return span;
+      const start = Math.max(0, focusLine - span.at - 8);
+      return { at: span.at + start, text: rows.slice(start, start + 17).join('\n') };
+    });
+  }
+  const blocks = []; let prev = 0;
+  for (const span of spans) {
+    const rows = String(span.text ?? '').split('\n');
+    if (prev && span.at > prev + 1) blocks.push(h('div', { class: 'gap' }, `Lines ${prev + 1}–${span.at - 1} are not shown.`));
+    rows.forEach((text, i) => { const n = span.at + i; blocks.push(h('div', { class: focusLine === n ? 'hit' : '' }, h('span', { class: 'ln' }, String(n)), text.length ? text : ' ')); });
+    prev = span.at + rows.length - 1;
+  }
+  if (!focusLine && src.lines > prev) blocks.push(h('div', { class: 'gap' }, `${num(src.lines)} lines in this file. Showing the lines the map points at.`));
+  return h('div', { class: 'src' }, blocks);
+}
+const evidence = (items) => list((items || []).map((e) => h('div', { class: 'ev' }, h('div', { class: 'row' }, h('span', { class: 'lead-in' }), where(e.path, e.line), h('span', {}), e.note && h('span', { class: 'sub' }, e.note)), sourceBlock(e.path, e.line))));
 function peek(id) { ui.hover = id; }
 
 function actionRow(a, showPart) {
@@ -299,7 +326,7 @@ function routeRow(r, showPart) {
   return d;
 }
 const tableBlock = (t, open) => { const p = t.fields.filter((f) => f.personal).length, c = t.fields.filter((f) => f.secret).length; return h('details', { class: 'x', open }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }), h('b', {}, t.name), h('span', { class: 'meta' }, plural(t.fields.length, 'field')), h('span', { class: 'sub' }, p ? [h('span', { style: 'color:var(--personal);font-weight:600' }, plural(p, 'personal field')), ' · '] : null, c ? [h('span', { style: 'color:var(--ink);font-weight:600' }, plural(c, 'credential')), ' · '] : null, t.file && where(t.file, t.line))), h('div', { class: 'more' }, h('div', { class: 'fields' }, t.fields.map((f) => h('span', { class: f.personal ? 'p' : f.secret ? 's' : '', title: f.type || '' }, f.name))))); };
-const flagRow = (f) => h(f.node && N[f.node] ? 'button' : 'div', { type: f.node ? 'button' : null, class: 'row', onclick: () => f.node && N[f.node] && openPart(f.node) }, h('span', { class: 'lead-in' }, mark(f.severity === 'info' ? 'unknown' : f.severity)), h('b', {}, f.title), h('span', { class: 'meta' }, f.node && N[f.node] ? N[f.node].name : ''), h('span', { class: 'sub' }, f.detail));
+const flagRow = (f) => { const row = h(f.node && N[f.node] ? 'button' : 'div', { type: f.node ? 'button' : null, class: 'row', onclick: () => f.node && N[f.node] && openPart(f.node) }, h('span', { class: 'lead-in' }, mark(f.severity === 'info' ? 'unknown' : f.severity)), h('b', {}, f.title), h('span', { class: 'meta' }, f.node && N[f.node] ? N[f.node].name : ''), h('span', { class: 'sub' }, f.detail)); const ev = (f.evidence || []).filter((e) => e.path); return ev.length ? h('div', {}, row, ...ev.map((e) => sourceBlock(e.path, e.line))) : row; };
 
 // ---- a small reader for the documents R3po writes (its own Markdown subset, always inserted as text)
 function inline(t) { return t.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map((x) => x[0] === '`' ? h('code', {}, x.slice(1, -1)) : x.startsWith('**') ? h('b', { style: 'color:var(--ink);font-weight:600' }, x.slice(2, -2)) : x[0] === '[' && x.endsWith(')') ? (() => { const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(x); const d = DOCS.find((y) => m[2].endsWith(y.file.split('/').pop())); return d ? h('a', { href: '#', onclick: (e) => { e.preventDefault(); openDoc(d.id); } }, m[1]) : /^https:\/\//.test(m[2]) ? h('a', { href: m[2] }, m[1]) : m[1]; })() : x.replace(/(^|\s)_([^_]+)_(?=\s|$|[.,])/g, '$1$2')); }
@@ -431,7 +458,7 @@ function partView(n) {
     i.length ? sec('Used by', i.length, list(i.map((l) => partBtn(N[l.from], l.label || N[l.from].summary, l.kind))), o.length < 6) : null,
     pages.length ? sec('Screens', pages.length, list(pages.map((r) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }), h('code', { style: 'color:var(--ink)' }, r.path), h('span', {}), r.file && h('span', { class: 'sub' }, where(r.file))))), false) : null,
     mine.length ? sec('Secrets and settings it reads', mine.length, list(mine.map((e) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }, sw(e.secret ? INK : GHOST)), h('code', { style: 'color:var(--ink);font-weight:500' }, e.name), h('span', { class: 'meta' }, e.secret ? 'Secret' : 'Setting'), h('span', { class: 'sub' }, e.purpose)))), false) : null,
-    (n.files || []).length ? sec('Code', n.fileCount > n.files.length ? `${n.files.length} of ${n.fileCount} files` : plural(n.files.length, 'file'), list(n.files.map((f) => h('details', { class: 'x', 'data-file': f.path, open: ui.file === f.path }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }), h('code', { style: 'color:var(--ink);font-weight:500' }, f.path), h('span', { class: 'meta' }, num(f.loc) + ' lines'), f.summary && h('span', { class: 'sub' }, f.summary)), h('div', { class: 'more', style: 'padding-left:16px' }, (f.symbols || []).length ? list(f.symbols.map((y) => fn(f, y))) : h('div', {}, 'No named functions were detected in this file.'))))), true) : (n.paths || []).length ? sec('Where it shows up', null, h('div', {}, n.paths.map((p, k) => [k ? ', ' : '', where(p)]))) : null];
+    (n.files || []).length ? sec('Code', n.fileCount > n.files.length ? `${n.files.length} of ${n.fileCount} files` : plural(n.files.length, 'file'), list(n.files.map((f) => h('details', { class: 'x', 'data-file': f.path, open: ui.file === f.path }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }), h('code', { style: 'color:var(--ink);font-weight:500' }, f.path), h('span', { class: 'meta' }, num(f.loc) + ' lines'), f.summary && h('span', { class: 'sub' }, f.summary)), h('div', { class: 'more', style: 'padding-left:16px' }, (f.symbols || []).length ? list(f.symbols.map((y) => fn(f, y))) : h('div', {}, 'No named functions were detected in this file.'), sourceBlock(f.path))))), true) : (n.paths || []).length ? sec('Where it shows up', null, h('div', {}, n.paths.map((p, k) => [k ? ', ' : '', where(p)]))) : null];
 }
 
 // ---- navigation

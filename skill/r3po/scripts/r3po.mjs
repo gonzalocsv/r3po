@@ -189,7 +189,7 @@ const commands = {
     if (res.errors.length) { report(p); die(`fix the ${res.errors.length} errors above, then render again.`); }
     if (res.todos.length && !flags['allow-todo']) die(`${res.todos.length} TODOs are left. Run \`node ${SELF} status\`, or pass --allow-todo to render a draft map.`);
     if (!flags['allow-todo'] && /draft/.test(p.repo.generatedBy || '')) { p.repo.generatedBy = `r3po ${STANDARD.version}`; save(P_PASS, p); }
-    const docs = buildDocs(p); const html = renderHtml(p, { offline: !!flags.offline, docs });
+    const docs = buildDocs(p); const html = renderHtml(p, { offline: !!flags.offline, docs, root: ROOT });
     fs.writeFileSync(path.join(OUT, 'map.html'), html);
     for (const d of docs) { const f = path.join(OUT, d.file); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, d.md); }
     say(`Wrote ${path.relative(process.cwd(), path.join(OUT, 'map.html'))} (${Math.round(html.length / 1024)} KB) and ${docs.length} documents: ${docs.map((d) => d.file).join(', ')}`);

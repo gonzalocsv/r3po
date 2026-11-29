@@ -25,7 +25,8 @@ Every passport answers the same thirteen questions, so any two repos can be comp
 Rules that apply to every policy:
 
 - `ok`, `attention` and `risk` need at least one evidence entry. No evidence means `unknown`.
-- `answer` states what is true: "Stores name and email for every user". It does not judge: not "PII handling is acceptable".
+- `answer` states what is true, and names where: "Stores name and email on the User model". It does not judge, and it does not say "personal data is handled" with no place attached.
+- The cited line is the line that shows the finding. Line 1 of a long file counts only when that line is the finding.
 - `nodes` is optional. When you leave it out, the map highlights nodes by tag. Fill it in when you know exactly which nodes are involved.
 - Run `brief policy <id>` first. It lists the scanner's keyword hits for that policy.
 
