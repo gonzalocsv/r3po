@@ -243,7 +243,7 @@ For each statement that comes back `unsupported` or `unclear`, open the lines. C
 $R3PO render
 ```
 
-Use `render --offline` if the map must work without internet access. That inlines the 3D library and makes the file about 700 KB.
+Use `render --offline` if the map must work without internet access. That inlines the 3D library, which adds about 600 KB.
 
 ### Step 11. Report
 

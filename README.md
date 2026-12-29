@@ -49,9 +49,11 @@ All of it lands in `.r3po/`. The HTML is not hand-written. A fixed viewer is fil
 | `R3PO.md`, `docs/` | Overview, architecture, API, data, setup |
 | `passport.json` | The description the other files are rendered from |
 
-By default the page loads three.js r128 from cdnjs. `render --offline` inlines it, and the file grows to about 700 KB.
+The map is one file. It opens from disk with a double-click, and nothing has to be served. By default it loads three.js r128 from cdnjs. `render --offline` inlines the library, which adds about 600 KB. That file asks the network for nothing: it needs a browser and no more, and it uses the reader's own fonts.
 
 A finished one is in [`examples/taxonomy`](examples/taxonomy): a map of [shadcn-ui/taxonomy](https://github.com/shadcn-ui/taxonomy), the screenshot above. Open `examples/taxonomy/map.html` if you want to click around before pointing this at your own code. The patch that completed that passport is [`example-patch.json`](skill/r3po/references/example-patch.json).
+
+A second one is in [`examples/fieldnotes`](examples/fieldnotes): the benchmark's made-up app. It has what the first one predates: tours that show their code, an agent that answers yes to all three questions, questions for the owners, and a second reader's verdict under each statement.
 
 ## Who does what
 

@@ -92,7 +92,8 @@ export function buildSources(passport, root) {
 
 /** `review` is where the second check stands and `stale` is what changed since the map was read. Both are worked out at render time, from the code as it is now. */
 export function renderHtml(passport, { offline = false, docs = [], root = null, review = null, stale = null } = {}) {
-  const tpl = fs.readFileSync(path.join(ASSETS, 'viewer.html'), 'utf8');
+  let tpl = fs.readFileSync(path.join(ASSETS, 'viewer.html'), 'utf8');
+  if (offline) tpl = tpl.replace(/^<link [^>]*fonts\.googleapis\.com[^>]*>\n/gm, ''); // an offline map asks the network for nothing: it uses the reader's own fonts
   // the map shows a verdict beside its statement, so only the verdict and the second reader's note travel
   const rv = review && { ...review, items: Object.fromEntries(Object.entries(review.items || {}).map(([k, v]) => [k, { verdict: v.verdict, ...(v.note ? { note: v.note } : {}), ...(v.self ? { self: true } : {}) }])) };
   const data = JSON.stringify({ passport: strip(passport), standard: STANDARD, docs, sources: buildSources(passport, root), review: rv, stale, notSeen: notSeen(passport, review) }).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16));

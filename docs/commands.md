@@ -134,7 +134,7 @@ r3po render
 
 `validate` exits with an error while TODOs remain, unless you pass `--allow-todo`. `render` refuses to draw a map that still has TODOs or errors, same flag. `auto` is `draft --force` plus `render --allow-todo`, and it will tell you the result is unreviewed.
 
-`render --offline` inlines three.js so the file opens with no network.
+`render --offline` inlines three.js and leaves out the web fonts, so the file opens with no network and asks it for nothing.
 
 Policy ids for `brief policy`: `pii`, `sensitive`, `auth`, `authz`, `tenancy`, `secrets`, `crypto`, `ai`, `logging`, `tests`, `delivery`, `deps`, `docs`.
 

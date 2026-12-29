@@ -1,0 +1,2994 @@
+{
+  "r3po": "0.3",
+  "repo": {
+    "name": "fieldnotes",
+    "url": null,
+    "commit": "216ad09",
+    "generatedAt": "2026-12-29",
+    "generatedBy": "r3po 0.3",
+    "oneLiner": "Shared notes for small teams, with model-written summaries, an assistant and a paid Pro plan.",
+    "purpose": "A team keeps its notes in one place. Each note gets a two-line summary from a model, and an assistant answers questions about the team's notes. Free teams stop at 20 notes, and Pro is paid through Stripe. The app is made up for the R3po benchmark and demo.",
+    "audience": "Nobody yet. It is a made-up app for trying R3po on.",
+    "status": "prototype",
+    "highlights": [
+      "DELETE /api/notes/[id] has no sign-in check and no team filter. Anyone who knows a note id can delete it.",
+      "The notes assistant reads web pages, can read team notes and can send email. Its search tool takes the team id from the model.",
+      "The whole body of every note is sent to OpenAI for a summary before the note is saved.",
+      "Team filters are written by hand in each query. No layer adds them.",
+      "shareWithEmail is typed in the form and checked by the API, and then nothing uses it."
+    ],
+    "stats": {
+      "files": 21,
+      "loc": 267,
+      "languages": [
+        {
+          "name": "TypeScript",
+          "loc": 234,
+          "share": 0.876
+        },
+        {
+          "name": "Prisma",
+          "loc": 33,
+          "share": 0.124
+        }
+      ],
+      "commits": 7,
+      "contributors": 3,
+      "aiCommitShare": 0,
+      "lastCommit": "2026-11-24"
+    },
+    "_hints": {
+      "description": null,
+      "readme": "# Fieldnotes\nShared notes for small teams. Write a note, get a two-line summary from a model, ask an assistant about the team's notes, and upgrade the team to Pro to lift the note limit.\nMade up for the R3po benchmark and demo. It is not a real product.",
+      "status": "Set status to prototype, internal or production. Use \"unknown\" only if nothing in the repo tells you."
+    }
+  },
+  "stack": [
+    {
+      "name": "OpenAI",
+      "category": "ai",
+      "version": "4.47.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "OpenAI Agents SDK",
+      "category": "ai",
+      "version": "0.1.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "NextAuth.js",
+      "category": "auth",
+      "version": "4.24.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Next.js",
+      "category": "framework",
+      "version": "14.2.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Node.js",
+      "category": "language",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "TypeScript",
+      "category": "language",
+      "version": "5.4.5",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Prisma",
+      "category": "orm",
+      "version": "5.14.0",
+      "evidence": [
+        "package.json",
+        "prisma/schema.prisma"
+      ]
+    },
+    {
+      "name": "Stripe",
+      "category": "payments",
+      "version": "15.8.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "Zod",
+      "category": "tooling",
+      "version": "3.23.0",
+      "evidence": [
+        "package.json"
+      ]
+    },
+    {
+      "name": "React",
+      "category": "ui",
+      "version": "18.3.0",
+      "evidence": [
+        "package.json"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "exp-components",
+      "name": "Note, ask and upgrade UI",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "Client-side widgets for the home page. One form saves a note with an optional share-with email, one box sends a question to the assistant and shows the answer, and one button starts the Pro upgrade checkout.",
+      "paths": [
+        "components/"
+      ],
+      "loc": 42,
+      "fileCount": 3,
+      "files": [
+        {
+          "path": "components/note-form.tsx",
+          "loc": 18,
+          "symbols": [
+            {
+              "name": "NoteForm",
+              "kind": "component",
+              "line": 6,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/page.tsx",
+                  "line": 9
+                }
+              ]
+            },
+            {
+              "name": "onSubmit",
+              "kind": "function",
+              "line": 9
+            }
+          ]
+        },
+        {
+          "path": "components/ask-box.tsx",
+          "loc": 16,
+          "symbols": [
+            {
+              "name": "AskBox",
+              "kind": "component",
+              "line": 4,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/page.tsx",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "name": "ask",
+              "kind": "function",
+              "line": 7
+            }
+          ]
+        },
+        {
+          "path": "components/upgrade-button.tsx",
+          "loc": 8,
+          "symbols": [
+            {
+              "name": "UpgradeButton",
+              "kind": "component",
+              "line": 3,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/page.tsx",
+                  "line": 11
+                }
+              ]
+            },
+            {
+              "name": "upgrade",
+              "kind": "function",
+              "line": 4
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Saves a note by posting its title, body and optional share-with email to /api/notes.",
+        "Sends a question to /api/assistant and shows the returned answer under the ask box.",
+        "Posts to /api/billing/checkout and sends the browser to the returned URL to upgrade to Pro."
+      ],
+      "routes": [],
+      "tables": [],
+      "shapes": [],
+      "actions": [
+        {
+          "label": "Ask the assistant",
+          "kind": "form",
+          "file": "components/ask-box.tsx",
+          "line": 13,
+          "handler": "ask",
+          "fields": [
+            "question"
+          ],
+          "triggers": [
+            {
+              "type": "api",
+              "target": "POST /api/assistant",
+              "node": "int-app-api"
+            }
+          ],
+          "does": "Calls POST /api/assistant."
+        },
+        {
+          "label": "Save note",
+          "kind": "form",
+          "file": "components/note-form.tsx",
+          "line": 14,
+          "handler": "onSubmit",
+          "fields": [
+            "title",
+            "body",
+            "shareWithEmail"
+          ],
+          "takes": "noteCreateSchema",
+          "triggers": [
+            {
+              "type": "api",
+              "target": "POST /api/notes",
+              "node": "int-app-api"
+            }
+          ],
+          "does": "Calls POST /api/notes."
+        },
+        {
+          "label": "Upgrade to Pro",
+          "kind": "button",
+          "file": "components/upgrade-button.tsx",
+          "line": 8,
+          "handler": "upgrade",
+          "triggers": [
+            {
+              "type": "api",
+              "target": "POST /api/billing/checkout",
+              "node": "int-app-api"
+            }
+          ],
+          "does": "Calls POST /api/billing/checkout."
+        }
+      ],
+      "tags": [
+        "pii",
+        "payments"
+      ],
+      "data": [
+        "note title",
+        "note body",
+        "share-with email",
+        "assistant question"
+      ],
+      "_hints": {
+        "signals": {
+          "pii": 1
+        },
+        "packages": [
+          "react"
+        ]
+      },
+      "people": [
+        {
+          "name": "Priya Raman",
+          "commits": 1,
+          "last": "2026-11"
+        },
+        {
+          "name": "Jonas Weber",
+          "commits": 1,
+          "last": "2026-06"
+        },
+        {
+          "name": "Maya Okafor",
+          "commits": 1,
+          "last": "2026-03"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/core"
+      ]
+    },
+    {
+      "id": "exp-app",
+      "name": "Home and sign-in pages",
+      "layer": "experience",
+      "kind": "ui",
+      "summary": "Shows the Fieldnotes home page, which holds the note form, the ask box and the upgrade button. Also has a login page with a single button that starts GitHub sign-in.",
+      "paths": [
+        "app/",
+        "app/login/"
+      ],
+      "loc": 18,
+      "fileCount": 2,
+      "files": [
+        {
+          "path": "app/page.tsx",
+          "loc": 13,
+          "symbols": [
+            {
+              "name": "Page",
+              "kind": "component",
+              "line": 5
+            }
+          ]
+        },
+        {
+          "path": "app/login/page.tsx",
+          "loc": 5,
+          "symbols": [
+            {
+              "name": "LoginPage",
+              "kind": "component",
+              "line": 4
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Renders the Fieldnotes home page with the note form, ask box and upgrade button.",
+        "Starts GitHub sign-in through next-auth when the login page button is clicked."
+      ],
+      "routes": [
+        {
+          "method": "PAGE",
+          "path": "/",
+          "file": "app/page.tsx",
+          "access": "unknown"
+        },
+        {
+          "method": "PAGE",
+          "path": "/login",
+          "file": "app/login/page.tsx",
+          "access": "unknown"
+        }
+      ],
+      "tables": [],
+      "shapes": [],
+      "actions": [
+        {
+          "label": "Sign in with GitHub",
+          "kind": "button",
+          "file": "app/login/page.tsx",
+          "line": 5,
+          "triggers": [
+            {
+              "type": "auth",
+              "target": "sign in with github"
+            }
+          ],
+          "does": "Starts sign in with github."
+        }
+      ],
+      "tags": [
+        "auth"
+      ],
+      "data": [],
+      "_hints": {
+        "signals": {}
+      },
+      "people": [
+        {
+          "name": "Maya Okafor",
+          "commits": 2,
+          "last": "2026-03"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/core"
+      ]
+    },
+    {
+      "id": "int-app-api",
+      "name": "Notes, billing and AI API",
+      "layer": "interface",
+      "kind": "entry",
+      "summary": "Serves the notes, billing, assistant and sign-in endpoints the app calls. Notes are read and saved per team, and a free team stops at 20 notes. Stripe checkout and the Stripe webhook, and the OpenAI calls for note summaries and the assistant, also run here.",
+      "paths": [
+        "app/api/"
+      ],
+      "loc": 58,
+      "fileCount": 6,
+      "files": [
+        {
+          "path": "app/api/notes/route.ts",
+          "loc": 22,
+          "symbols": [
+            {
+              "name": "GET",
+              "kind": "handler",
+              "line": 7
+            },
+            {
+              "name": "POST",
+              "kind": "handler",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "path": "app/api/webhooks/stripe/route.ts",
+          "loc": 11,
+          "symbols": [
+            {
+              "name": "POST",
+              "kind": "handler",
+              "line": 4
+            }
+          ]
+        },
+        {
+          "path": "app/api/assistant/route.ts",
+          "loc": 8,
+          "symbols": [
+            {
+              "name": "POST",
+              "kind": "handler",
+              "line": 4
+            }
+          ]
+        },
+        {
+          "path": "app/api/billing/checkout/route.ts",
+          "loc": 8,
+          "symbols": [
+            {
+              "name": "POST",
+              "kind": "handler",
+              "line": 4
+            }
+          ]
+        },
+        {
+          "path": "app/api/notes/[id]/route.ts",
+          "loc": 5,
+          "symbols": [
+            {
+              "name": "DELETE",
+              "kind": "handler",
+              "line": 3
+            }
+          ]
+        },
+        {
+          "path": "app/api/auth/[...nextauth]/route.ts",
+          "loc": 4,
+          "symbols": []
+        }
+      ],
+      "does": [
+        "Lists and saves notes for the signed-in user's team",
+        "Stops free teams at 20 notes with a 402 response",
+        "Sends note title and body to OpenAI for a summary before saving",
+        "Creates a Stripe checkout session for the signed-in user",
+        "Marks a team as Pro when Stripe reports a completed checkout, after checking the signature",
+        "Deletes a note by id, and its handler has no sign-in check"
+      ],
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/api/assistant",
+          "file": "app/api/assistant/route.ts",
+          "line": 4,
+          "access": "signed-in",
+          "guards": {
+            "session": 5,
+            "tenant": 8
+          },
+          "triggers": [
+            {
+              "type": "function",
+              "target": "getCurrentUser",
+              "node": "log-features-auth",
+              "path": "features/auth/session.ts",
+              "line": 6
+            },
+            {
+              "type": "store",
+              "target": "PostgreSQL",
+              "node": "data-postgresql",
+              "path": "features/auth/session.ts",
+              "line": 9
+            },
+            {
+              "type": "function",
+              "target": "askAssistant",
+              "node": "log-features-assistant",
+              "path": "features/assistant/agent.ts",
+              "line": 35
+            },
+            {
+              "type": "external",
+              "target": "OpenAI",
+              "node": "ext-openai",
+              "path": "features/assistant/agent.ts",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/[...nextauth]",
+          "file": "app/api/auth/[...nextauth]/route.ts",
+          "line": 5,
+          "access": "public"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/[...nextauth]",
+          "file": "app/api/auth/[...nextauth]/route.ts",
+          "line": 5,
+          "access": "public"
+        },
+        {
+          "method": "POST",
+          "path": "/api/billing/checkout",
+          "file": "app/api/billing/checkout/route.ts",
+          "line": 4,
+          "access": "signed-in",
+          "guards": {
+            "session": 5
+          },
+          "triggers": [
+            {
+              "type": "function",
+              "target": "getCurrentUser",
+              "node": "log-features-auth",
+              "path": "features/auth/session.ts",
+              "line": 6
+            },
+            {
+              "type": "store",
+              "target": "PostgreSQL",
+              "node": "data-postgresql",
+              "path": "features/auth/session.ts",
+              "line": 9
+            },
+            {
+              "type": "function",
+              "target": "createCheckout",
+              "node": "log-features-billing",
+              "path": "features/billing/stripe.ts",
+              "line": 6
+            },
+            {
+              "type": "external",
+              "target": "Stripe",
+              "node": "ext-stripe",
+              "path": "features/billing/stripe.ts",
+              "line": 7
+            }
+          ]
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/notes/[id]",
+          "file": "app/api/notes/[id]/route.ts",
+          "line": 3,
+          "access": "public",
+          "triggers": [
+            {
+              "type": "function",
+              "target": "deleteNote",
+              "node": "log-features-notes",
+              "path": "features/notes/store.ts",
+              "line": 24
+            },
+            {
+              "type": "store",
+              "target": "PostgreSQL",
+              "node": "data-postgresql",
+              "path": "features/notes/store.ts",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/notes",
+          "file": "app/api/notes/route.ts",
+          "line": 7,
+          "access": "signed-in",
+          "guards": {
+            "session": 8,
+            "tenant": 10
+          },
+          "triggers": [
+            {
+              "type": "function",
+              "target": "getCurrentUser",
+              "node": "log-features-auth",
+              "path": "features/auth/session.ts",
+              "line": 6
+            },
+            {
+              "type": "function",
+              "target": "listNotes",
+              "node": "log-features-notes",
+              "path": "features/notes/store.ts",
+              "line": 6
+            },
+            {
+              "type": "store",
+              "target": "PostgreSQL",
+              "node": "data-postgresql",
+              "path": "features/notes/store.ts",
+              "line": 7
+            }
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/notes",
+          "file": "app/api/notes/route.ts",
+          "line": 13,
+          "access": "signed-in",
+          "takes": "noteCreateSchema",
+          "guards": {
+            "session": 14,
+            "tenant": 18,
+            "input": 17
+          },
+          "triggers": [
+            {
+              "type": "function",
+              "target": "getCurrentUser",
+              "node": "log-features-auth",
+              "path": "features/auth/session.ts",
+              "line": 6
+            },
+            {
+              "type": "function",
+              "target": "overFreeLimit",
+              "node": "log-features-notes",
+              "path": "features/notes/store.ts",
+              "line": 14
+            },
+            {
+              "type": "function",
+              "target": "countNotes",
+              "node": "log-features-notes",
+              "path": "features/notes/store.ts",
+              "line": 10
+            },
+            {
+              "type": "function",
+              "target": "summarizeNote",
+              "node": "log-features-summary",
+              "path": "features/summary/summarize.ts",
+              "line": 7
+            },
+            {
+              "type": "external",
+              "target": "OpenAI",
+              "node": "ext-openai",
+              "path": "features/summary/summarize.ts",
+              "line": 8
+            },
+            {
+              "type": "function",
+              "target": "saveNote",
+              "node": "log-features-notes",
+              "path": "features/notes/store.ts",
+              "line": 18
+            },
+            {
+              "type": "store",
+              "target": "PostgreSQL",
+              "node": "data-postgresql",
+              "path": "features/notes/store.ts",
+              "line": 19
+            }
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/webhooks/stripe",
+          "file": "app/api/webhooks/stripe/route.ts",
+          "line": 4,
+          "access": "key",
+          "guards": {
+            "signature": 5
+          },
+          "triggers": [
+            {
+              "type": "external",
+              "target": "Stripe",
+              "node": "ext-stripe",
+              "path": "app/api/webhooks/stripe/route.ts",
+              "line": 6
+            },
+            {
+              "type": "function",
+              "target": "markTeamPro",
+              "node": "log-features-billing",
+              "path": "features/billing/stripe.ts",
+              "line": 17
+            },
+            {
+              "type": "store",
+              "target": "PostgreSQL",
+              "node": "data-postgresql",
+              "path": "features/billing/stripe.ts",
+              "line": 18
+            }
+          ]
+        }
+      ],
+      "tables": [],
+      "shapes": [],
+      "actions": [],
+      "tags": [
+        "auth",
+        "tenant",
+        "payments",
+        "ai",
+        "public"
+      ],
+      "data": [
+        "notes",
+        "note summaries",
+        "team plan",
+        "Stripe customer id"
+      ],
+      "_hints": {
+        "signals": {
+          "tenancy": 4,
+          "auth": 3
+        },
+        "packages": [
+          "next-auth",
+          "next"
+        ],
+        "confirm": "Tags [\"auth\",\"tenant\"] were guessed from keywords. Keep only the ones that are true."
+      },
+      "people": [
+        {
+          "name": "Maya Okafor",
+          "commits": 3,
+          "last": "2026-03"
+        },
+        {
+          "name": "Jonas Weber",
+          "commits": 2,
+          "last": "2026-06"
+        },
+        {
+          "name": "Priya Raman",
+          "commits": 1,
+          "last": "2026-11"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/core",
+        "@fieldnotes/payments"
+      ]
+    },
+    {
+      "id": "log-features-assistant",
+      "name": "Assistant and its tools",
+      "layer": "logic",
+      "kind": "ai",
+      "summary": "Answers questions about a team's notes using an OpenAI agent. It can search the team's notes, read a web page that a note links to, and email a teammate a summary.",
+      "paths": [
+        "features/assistant/"
+      ],
+      "loc": 41,
+      "fileCount": 2,
+      "files": [
+        {
+          "path": "features/assistant/agent.ts",
+          "loc": 33,
+          "symbols": [
+            {
+              "name": "askAssistant",
+              "kind": "function",
+              "line": 35,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/assistant/route.ts",
+                  "line": 8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "features/assistant/mail.ts",
+          "loc": 8,
+          "symbols": [
+            {
+              "name": "sendEmail",
+              "kind": "function",
+              "line": 2,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "features/assistant/agent.ts",
+                  "line": 25
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Searches a team's notes for a word, using the team id the model passes in",
+        "Fetches a web page that a note links to",
+        "Sends an email to a teammate through the Resend API"
+      ],
+      "routes": [
+        {
+          "method": "TOOL",
+          "path": "search_notes",
+          "file": "features/assistant/agent.ts",
+          "line": 7,
+          "triggers": [
+            {
+              "type": "store",
+              "target": "PostgreSQL",
+              "node": "data-postgresql",
+              "path": "features/assistant/agent.ts",
+              "line": 11
+            }
+          ]
+        },
+        {
+          "method": "TOOL",
+          "path": "fetch_page",
+          "file": "features/assistant/agent.ts",
+          "line": 14
+        },
+        {
+          "method": "TOOL",
+          "path": "email_teammate",
+          "file": "features/assistant/agent.ts",
+          "line": 21,
+          "triggers": [
+            {
+              "type": "function",
+              "target": "sendEmail",
+              "node": "log-features-assistant",
+              "path": "features/assistant/mail.ts",
+              "line": 2
+            }
+          ]
+        }
+      ],
+      "tables": [],
+      "shapes": [],
+      "actions": [],
+      "tags": [
+        "pii",
+        "tenant",
+        "ai"
+      ],
+      "data": [
+        "note content",
+        "team id",
+        "email address",
+        "email subject and text"
+      ],
+      "_hints": {
+        "signals": {
+          "tenancy": 4,
+          "pii": 3,
+          "ai": 1
+        },
+        "packages": [
+          "@openai/agents",
+          "zod"
+        ],
+        "confirm": "Tags [\"pii\",\"tenant\",\"ai\"] were guessed from keywords. Keep only the ones that are true."
+      },
+      "people": [
+        {
+          "name": "Priya Raman",
+          "commits": 1,
+          "last": "2026-11"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/ai"
+      ]
+    },
+    {
+      "id": "log-features-notes",
+      "name": "Notes store",
+      "layer": "logic",
+      "kind": "service",
+      "summary": "Reads, counts, saves and deletes a team's notes in the database. It also reports whether a team on the free plan has reached the 20-note limit.",
+      "paths": [
+        "features/notes/"
+      ],
+      "loc": 28,
+      "fileCount": 2,
+      "files": [
+        {
+          "path": "features/notes/store.ts",
+          "loc": 20,
+          "symbols": [
+            {
+              "name": "listNotes",
+              "kind": "function",
+              "line": 6,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/notes/route.ts",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "name": "countNotes",
+              "kind": "function",
+              "line": 10,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/notes/route.ts",
+                  "line": 19
+                }
+              ]
+            },
+            {
+              "name": "overFreeLimit",
+              "kind": "function",
+              "line": 14,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/notes/route.ts",
+                  "line": 19
+                }
+              ]
+            },
+            {
+              "name": "saveNote",
+              "kind": "function",
+              "line": 18,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/notes/route.ts",
+                  "line": 24
+                }
+              ]
+            },
+            {
+              "name": "deleteNote",
+              "kind": "function",
+              "line": 24,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/notes/[id]/route.ts",
+                  "line": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "features/notes/schema.ts",
+          "loc": 8,
+          "symbols": [
+            {
+              "name": "noteCreateSchema",
+              "kind": "schema",
+              "line": 4,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "app/api/notes/route.ts",
+                  "line": 17
+                },
+                {
+                  "path": "components/note-form.tsx",
+                  "line": 7
+                }
+              ]
+            },
+            {
+              "name": "NoteCreate",
+              "kind": "type",
+              "line": 10,
+              "uses": 2,
+              "usedIn": [
+                {
+                  "path": "components/note-form.tsx",
+                  "line": 7
+                },
+                {
+                  "path": "features/notes/store.ts",
+                  "line": 18
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Lists and counts a team's notes, newest first",
+        "Reports when a non-pro team reaches 20 notes",
+        "Saves a note with its summary under the author's team",
+        "Deletes a note by id, taking only the id"
+      ],
+      "routes": [],
+      "tables": [],
+      "shapes": [
+        {
+          "name": "noteCreateSchema",
+          "file": "features/notes/schema.ts",
+          "line": 4,
+          "lib": "zod",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "body",
+              "type": "string"
+            },
+            {
+              "name": "shareWithEmail",
+              "type": "string",
+              "personal": true
+            }
+          ]
+        }
+      ],
+      "actions": [],
+      "tags": [
+        "tenant"
+      ],
+      "data": [
+        "note title",
+        "note body",
+        "note summary",
+        "team id",
+        "author id"
+      ],
+      "_hints": {
+        "signals": {
+          "tenancy": 6
+        },
+        "confirm": "Tags [\"tenant\"] were guessed from keywords. Keep only the ones that are true."
+      },
+      "people": [
+        {
+          "name": "Jonas Weber",
+          "commits": 2,
+          "last": "2026-06"
+        },
+        {
+          "name": "Maya Okafor",
+          "commits": 2,
+          "last": "2026-03"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/core"
+      ]
+    },
+    {
+      "id": "log-features-billing",
+      "name": "Billing",
+      "layer": "logic",
+      "kind": "service",
+      "summary": "Starts a Stripe subscription checkout for a team's Pro plan and records the team as Pro once Stripe has a customer for it. It is the billing link between the app and Stripe.",
+      "paths": [
+        "features/billing/"
+      ],
+      "loc": 16,
+      "fileCount": 1,
+      "files": [
+        {
+          "path": "features/billing/stripe.ts",
+          "loc": 16,
+          "symbols": [
+            {
+              "name": "createCheckout",
+              "kind": "function",
+              "line": 6,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/billing/checkout/route.ts",
+                  "line": 7
+                }
+              ]
+            },
+            {
+              "name": "markTeamPro",
+              "kind": "function",
+              "line": 17,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/webhooks/stripe/route.ts",
+                  "line": 10
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Creates a Stripe subscription checkout session for a user's team",
+        "Passes the user's email and team id to Stripe checkout",
+        "Sets a team's plan to pro and saves its Stripe customer id"
+      ],
+      "routes": [],
+      "tables": [],
+      "shapes": [],
+      "actions": [],
+      "tags": [
+        "tenant",
+        "payments"
+      ],
+      "data": [
+        "email",
+        "team id",
+        "stripe customer id",
+        "team plan"
+      ],
+      "_hints": {
+        "signals": {
+          "pii": 2,
+          "tenancy": 4
+        },
+        "packages": [
+          "stripe"
+        ],
+        "confirm": "Tags [\"tenant\",\"payments\"] were guessed from keywords. Keep only the ones that are true."
+      },
+      "people": [
+        {
+          "name": "Jonas Weber",
+          "commits": 1,
+          "last": "2026-06"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/payments"
+      ]
+    },
+    {
+      "id": "log-features-auth",
+      "name": "Sign-in and sessions",
+      "layer": "logic",
+      "kind": "service",
+      "summary": "Signs users in with GitHub through next-auth, using JWT sessions. It finds the signed-in user's record by the session email, and returns null when there is no session.",
+      "paths": [
+        "features/auth/"
+      ],
+      "loc": 15,
+      "fileCount": 2,
+      "files": [
+        {
+          "path": "features/auth/session.ts",
+          "loc": 9,
+          "symbols": [
+            {
+              "name": "getCurrentUser",
+              "kind": "function",
+              "line": 6,
+              "uses": 3,
+              "usedIn": [
+                {
+                  "path": "app/api/assistant/route.ts",
+                  "line": 5
+                },
+                {
+                  "path": "app/api/billing/checkout/route.ts",
+                  "line": 5
+                },
+                {
+                  "path": "app/api/notes/route.ts",
+                  "line": 8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "features/auth/options.ts",
+          "loc": 6,
+          "symbols": []
+        }
+      ],
+      "does": [
+        "Signs users in with GitHub OAuth through next-auth, using JWT sessions.",
+        "Finds the signed-in user by session email and returns the user record, or null with no session."
+      ],
+      "routes": [],
+      "tables": [],
+      "shapes": [],
+      "actions": [],
+      "tags": [
+        "auth",
+        "pii"
+      ],
+      "data": [
+        "email"
+      ],
+      "_hints": {
+        "signals": {
+          "auth": 4,
+          "pii": 2
+        },
+        "packages": [
+          "next-auth"
+        ],
+        "confirm": "Tags [\"auth\"] were guessed from keywords. Keep only the ones that are true."
+      },
+      "people": [
+        {
+          "name": "Maya Okafor",
+          "commits": 1,
+          "last": "2026-03"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/core"
+      ]
+    },
+    {
+      "id": "log-features-summary",
+      "name": "Note summaries",
+      "layer": "logic",
+      "kind": "ai",
+      "summary": "Turns a note's title and body into a two-line summary by sending the whole note to an OpenAI model. The summary is returned to the caller, which stores it with the note.",
+      "paths": [
+        "features/summary/"
+      ],
+      "loc": 14,
+      "fileCount": 1,
+      "files": [
+        {
+          "path": "features/summary/summarize.ts",
+          "loc": 14,
+          "symbols": [
+            {
+              "name": "summarizeNote",
+              "kind": "function",
+              "line": 7,
+              "uses": 1,
+              "usedIn": [
+                {
+                  "path": "app/api/notes/route.ts",
+                  "line": 23
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "does": [
+        "Sends a note's title and full body to an OpenAI chat model",
+        "Asks the model for a summary in two short lines",
+        "Returns the summary text, or an empty string if the model returns none"
+      ],
+      "routes": [],
+      "tables": [],
+      "shapes": [],
+      "actions": [],
+      "tags": [
+        "ai"
+      ],
+      "data": [
+        "note title",
+        "note body",
+        "note summary"
+      ],
+      "_hints": {
+        "signals": {
+          "ai": 3
+        },
+        "packages": [
+          "openai"
+        ],
+        "confirm": "Tags [\"ai\"] were guessed from keywords. Keep only the ones that are true."
+      },
+      "people": [
+        {
+          "name": "Priya Raman",
+          "commits": 1,
+          "last": "2026-09"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/ai"
+      ]
+    },
+    {
+      "id": "dat-prisma",
+      "name": "Database schema",
+      "layer": "data",
+      "kind": "schema",
+      "summary": "Prisma data model for the app's teams, users and notes. Each note and user row carries a teamId, so a team's data is kept together in PostgreSQL.",
+      "paths": [
+        "prisma/",
+        "lib/"
+      ],
+      "loc": 35,
+      "fileCount": 2,
+      "files": [
+        {
+          "path": "prisma/schema.prisma",
+          "loc": 33,
+          "symbols": [
+            {
+              "name": "Team",
+              "kind": "table",
+              "line": 10
+            },
+            {
+              "name": "User",
+              "kind": "table",
+              "line": 19
+            },
+            {
+              "name": "Note",
+              "kind": "table",
+              "line": 28
+            }
+          ]
+        },
+        {
+          "path": "lib/db.ts",
+          "loc": 2,
+          "symbols": []
+        }
+      ],
+      "does": [
+        "Defines the Team, User and Note models and their relations",
+        "Stores each team's plan and Stripe customer id on Team",
+        "Stores each note's title, body and optional summary, scoped by teamId"
+      ],
+      "routes": [],
+      "tables": [
+        {
+          "name": "Team",
+          "file": "prisma/schema.prisma",
+          "line": 10,
+          "fields": [
+            {
+              "name": "id",
+              "type": "String"
+            },
+            {
+              "name": "name",
+              "type": "String",
+              "personal": true
+            },
+            {
+              "name": "plan",
+              "type": "String"
+            },
+            {
+              "name": "stripeCustomerId",
+              "type": "String?"
+            }
+          ]
+        },
+        {
+          "name": "User",
+          "file": "prisma/schema.prisma",
+          "line": 19,
+          "fields": [
+            {
+              "name": "id",
+              "type": "String"
+            },
+            {
+              "name": "email",
+              "type": "String",
+              "personal": true
+            },
+            {
+              "name": "name",
+              "type": "String?",
+              "personal": true
+            },
+            {
+              "name": "teamId",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "Note",
+          "file": "prisma/schema.prisma",
+          "line": 28,
+          "fields": [
+            {
+              "name": "id",
+              "type": "String"
+            },
+            {
+              "name": "title",
+              "type": "String"
+            },
+            {
+              "name": "body",
+              "type": "String"
+            },
+            {
+              "name": "summary",
+              "type": "String?"
+            },
+            {
+              "name": "teamId",
+              "type": "String"
+            },
+            {
+              "name": "authorId",
+              "type": "String"
+            }
+          ]
+        }
+      ],
+      "shapes": [],
+      "actions": [],
+      "tags": [
+        "tenant",
+        "pii"
+      ],
+      "data": [
+        "email",
+        "name",
+        "note title",
+        "note body",
+        "note summary"
+      ],
+      "_hints": {
+        "signals": {
+          "pii": 1,
+          "tenancy": 4
+        },
+        "confirm": "Tags [\"tenant\"] were guessed from keywords. Keep only the ones that are true."
+      },
+      "people": [
+        {
+          "name": "Maya Okafor",
+          "commits": 2,
+          "last": "2026-03"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/core"
+      ]
+    },
+    {
+      "id": "fou-config",
+      "name": "Configuration",
+      "layer": "foundation",
+      "kind": "config",
+      "summary": "Project setup for the fieldnotes app. package.json lists the Next.js, Prisma, OpenAI, Stripe and auth dependencies and the dev, build and db:push scripts. AGENTS.md gives contributor rules for builds, schema changes and billing code.",
+      "paths": [
+        "AGENTS.md",
+        "README.md",
+        "package.json"
+      ],
+      "loc": 25,
+      "fileCount": 3,
+      "files": [
+        {
+          "path": "package.json",
+          "loc": 18,
+          "symbols": []
+        },
+        {
+          "path": "AGENTS.md",
+          "loc": 4,
+          "symbols": []
+        },
+        {
+          "path": "README.md",
+          "loc": 3,
+          "symbols": []
+        }
+      ],
+      "does": [],
+      "routes": [],
+      "tables": [],
+      "shapes": [],
+      "actions": [],
+      "tags": [],
+      "data": [],
+      "_hints": {
+        "signals": {}
+      },
+      "people": [
+        {
+          "name": "Priya Raman",
+          "commits": 1,
+          "last": "2026-11"
+        },
+        {
+          "name": "Maya Okafor",
+          "commits": 1,
+          "last": "2026-03"
+        }
+      ],
+      "owners": [
+        "@fieldnotes/core"
+      ]
+    },
+    {
+      "id": "data-postgresql",
+      "name": "PostgreSQL",
+      "layer": "data",
+      "kind": "datastore",
+      "summary": "The PostgreSQL database that holds the app's teams, users and notes, as defined in prisma/schema.prisma. The notes code in features/notes/store.ts reads and writes it through Prisma.",
+      "paths": [
+        "prisma/schema.prisma"
+      ],
+      "loc": 0,
+      "fileCount": 0,
+      "files": [],
+      "tags": [
+        "tenant",
+        "pii"
+      ],
+      "data": [
+        "email",
+        "name",
+        "note title",
+        "note body",
+        "note summary"
+      ],
+      "_hints": {
+        "note": "A datastore holds state. Add tag \"pii\" if personal data is stored, \"tenant\" if rows are scoped by tenant."
+      }
+    },
+    {
+      "id": "ext-openai",
+      "name": "OpenAI",
+      "layer": "external",
+      "kind": "external",
+      "summary": "Used for two things. The notes assistant in features/assistant/agent.ts runs a gpt-4o-mini agent that searches team notes, reads linked pages and can email a teammate. features/summary/summarize.ts sends a note's title and full body to gpt-4o-mini to get a two-line summary.",
+      "paths": [
+        "package.json"
+      ],
+      "loc": 0,
+      "fileCount": 0,
+      "files": [],
+      "tags": [
+        "ai"
+      ],
+      "data": [
+        "note title",
+        "note body",
+        "team notes",
+        "assistant questions"
+      ],
+      "_hints": {
+        "category": "ai",
+        "packages": [
+          "openai",
+          "@openai/agents"
+        ]
+      }
+    },
+    {
+      "id": "ext-stripe",
+      "name": "Stripe",
+      "layer": "external",
+      "kind": "external",
+      "summary": "Takes payment for the Pro plan. createCheckout in features/billing/stripe.ts opens a subscription checkout for a user's email and team id. markTeamPro sets the team's plan to pro and saves its Stripe customer id.",
+      "paths": [
+        "package.json"
+      ],
+      "loc": 0,
+      "fileCount": 0,
+      "files": [],
+      "tags": [
+        "payments"
+      ],
+      "data": [
+        "user email",
+        "team id",
+        "Stripe customer id"
+      ],
+      "_hints": {
+        "category": "payments",
+        "packages": [
+          "stripe"
+        ]
+      }
+    },
+    {
+      "id": "ext-github",
+      "name": "GitHub OAuth",
+      "layer": "external",
+      "kind": "external",
+      "summary": "GitHub is the only way to sign in. NextAuth sends the user there and reads back their email.",
+      "paths": [],
+      "files": [],
+      "tags": [
+        "auth",
+        "pii"
+      ],
+      "data": [
+        "email"
+      ]
+    },
+    {
+      "id": "ext-resend",
+      "name": "Resend",
+      "layer": "external",
+      "kind": "external",
+      "summary": "Sends email. The assistant's email tool posts the address, subject and text to its HTTP API.",
+      "paths": [],
+      "files": [],
+      "tags": [
+        "pii"
+      ],
+      "data": [
+        "email",
+        "note content"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "exp-components",
+      "to": "int-app-api",
+      "kind": "calls",
+      "weight": 9
+    },
+    {
+      "from": "int-app-api",
+      "to": "log-features-auth",
+      "kind": "calls",
+      "weight": 8
+    },
+    {
+      "from": "int-app-api",
+      "to": "log-features-notes",
+      "kind": "calls",
+      "weight": 8
+    },
+    {
+      "from": "int-app-api",
+      "to": "log-features-billing",
+      "kind": "calls",
+      "weight": 4
+    },
+    {
+      "from": "exp-app",
+      "to": "exp-components",
+      "kind": "renders",
+      "weight": 3
+    },
+    {
+      "from": "int-app-api",
+      "to": "log-features-assistant",
+      "kind": "calls",
+      "weight": 2
+    },
+    {
+      "from": "int-app-api",
+      "to": "log-features-summary",
+      "kind": "calls",
+      "weight": 2
+    },
+    {
+      "from": "int-app-api",
+      "to": "dat-prisma",
+      "kind": "calls",
+      "weight": 1
+    },
+    {
+      "from": "exp-components",
+      "to": "log-features-notes",
+      "kind": "reads-writes",
+      "weight": 1
+    },
+    {
+      "from": "log-features-assistant",
+      "to": "dat-prisma",
+      "kind": "calls",
+      "weight": 1
+    },
+    {
+      "from": "log-features-assistant",
+      "to": "ext-openai",
+      "kind": "sends",
+      "weight": 1,
+      "label": "Question, team id, tool results",
+      "data": [
+        "question",
+        "team id",
+        "note content"
+      ]
+    },
+    {
+      "from": "log-features-auth",
+      "to": "dat-prisma",
+      "kind": "calls",
+      "weight": 1
+    },
+    {
+      "from": "log-features-billing",
+      "to": "dat-prisma",
+      "kind": "calls",
+      "weight": 1
+    },
+    {
+      "from": "log-features-billing",
+      "to": "ext-stripe",
+      "kind": "sends",
+      "weight": 1,
+      "label": "Checkout session",
+      "data": [
+        "email",
+        "team id"
+      ]
+    },
+    {
+      "from": "log-features-notes",
+      "to": "dat-prisma",
+      "kind": "calls",
+      "weight": 1
+    },
+    {
+      "from": "log-features-summary",
+      "to": "ext-openai",
+      "kind": "sends",
+      "weight": 1,
+      "label": "Title and whole body",
+      "data": [
+        "note title",
+        "note body"
+      ]
+    },
+    {
+      "from": "dat-prisma",
+      "to": "data-postgresql",
+      "kind": "reads-writes",
+      "weight": 2
+    },
+    {
+      "from": "log-features-notes",
+      "to": "data-postgresql",
+      "kind": "configures",
+      "weight": 1
+    },
+    {
+      "from": "log-features-auth",
+      "to": "ext-github",
+      "kind": "authenticates",
+      "label": "GitHub sign-in",
+      "weight": 1
+    },
+    {
+      "from": "log-features-assistant",
+      "to": "ext-resend",
+      "kind": "sends",
+      "label": "email_teammate",
+      "data": [
+        "email",
+        "note content"
+      ],
+      "weight": 1
+    },
+    {
+      "from": "ext-stripe",
+      "to": "int-app-api",
+      "kind": "triggers",
+      "label": "checkout.session.completed webhook",
+      "weight": 1
+    },
+    {
+      "from": "log-features-assistant",
+      "to": "data-postgresql",
+      "kind": "reads",
+      "label": "search_notes",
+      "data": [
+        "note content"
+      ],
+      "weight": 1
+    }
+  ],
+  "policies": {
+    "pii": {
+      "level": "attention",
+      "answer": "Stores name and email for each user on the User model",
+      "detail": "The User model holds email (unique) and an optional name, and each user is linked to a team. The email is also passed to Stripe as customer_email when a checkout starts. Note bodies from the team go to the notes assistant, and the email tool there takes its recipient address from the model's own arguments. The note form schema accepts shareWithEmail, but saveNote in features/notes/store.ts does not write it to the database. A person should check whether the assistant's email tool and the note body sent to the model need controls.",
+      "evidence": [
+        {
+          "path": "prisma/schema.prisma",
+          "line": 21,
+          "note": "User stores email, unique per user, alongside name on line 22"
+        },
+        {
+          "path": "features/billing/stripe.ts",
+          "line": 9,
+          "note": "The user's email is sent to Stripe as customer_email for checkout"
+        },
+        {
+          "path": "features/notes/schema.ts",
+          "line": 7,
+          "note": "Note form accepts shareWithEmail. saveNote does not store it."
+        },
+        {
+          "path": "features/assistant/agent.ts",
+          "line": 24,
+          "note": "The email tool takes the recipient address from the model's arguments"
+        }
+      ]
+    },
+    "sensitive": {
+      "level": "na",
+      "answer": "Cards handled by Stripe Checkout, only ids stored",
+      "detail": "Checkout sessions are created in subscription mode, so card details never reach this code. Only the Stripe customer id and the team id are stored. The schema has no health, financial, biometric or children's fields. Note bodies are free text, and the code does not classify what users write in them, so a person may want to check that.",
+      "evidence": []
+    },
+    "auth": {
+      "level": "attention",
+      "answer": "NextAuth with GitHub sign-in and JWT sessions; DELETE /api/notes/[id] shows no check",
+      "detail": "Sign-in goes through NextAuth with the GitHub provider, and sessions use JWT. The notes list and create handlers check for a session before they run. The DELETE handler for /api/notes/[id] does not check for a session in its own lines, and no middleware file was seen in the repo. A person should check that deleteNote in features/notes/store does not check the user, and whether a wrapper or framework setting covers this route.",
+      "evidence": [
+        {
+          "path": "features/auth/options.ts",
+          "line": 6,
+          "note": "GitHub provider configured for sign-in, with JWT sessions set on line 5"
+        },
+        {
+          "path": "features/auth/session.ts",
+          "line": 7,
+          "note": "getServerSession with authOptions; getCurrentUser returns null when there is no session"
+        },
+        {
+          "path": "app/api/notes/route.ts",
+          "line": 9,
+          "note": "GET handler returns 401 when getCurrentUser finds no user"
+        },
+        {
+          "path": "app/api/notes/[id]/route.ts",
+          "line": 3,
+          "note": "DELETE handler starts here and calls deleteNote directly. No session check in it."
+        }
+      ]
+    },
+    "authz": {
+      "level": "risk",
+      "answer": "No roles. DELETE /api/notes/[id] deletes any note by id, with no team check",
+      "detail": "Notes are scoped by team in the list and create handlers, which filter and count on user.teamId. The DELETE handler takes the id from the URL and passes it straight to deleteNote, and deleteNote runs db.note.delete with the id alone. The handler does not look up the current user, so a signed-in user from one team can delete another team's note if they know its id. No role field or role check was seen in the repo.",
+      "evidence": [
+        {
+          "path": "app/api/notes/[id]/route.ts",
+          "line": 4,
+          "note": "DELETE takes params.id from the URL and calls deleteNote with it. No user or team is checked."
+        },
+        {
+          "path": "features/notes/store.ts",
+          "line": 25,
+          "note": "deleteNote deletes by id only. The where clause has no teamId or authorId filter."
+        },
+        {
+          "path": "app/api/notes/route.ts",
+          "line": 10,
+          "note": "GET lists notes filtered by user.teamId, which is the ownership check the DELETE route lacks"
+        }
+      ]
+    },
+    "tenancy": {
+      "level": "risk",
+      "answer": "Multi-tenant by teamId; DELETE /api/notes/[id] removes a note by id alone",
+      "detail": "The schema has a Team model, and User and Note both carry a teamId, so the app is meant to serve several teams. The notes list and create handlers filter or count by the user's teamId, but each query adds that filter by hand. The DELETE handler for /api/notes/[id] passes only the id to deleteNote, so a note from another team can be removed. The checkout route at app/api/billing/checkout/route.ts passes the user to createCheckout; a person should check in features/billing/stripe.ts that the checkout is scoped to that user's team.",
+      "evidence": [
+        {
+          "path": "prisma/schema.prisma",
+          "line": 23,
+          "note": "User carries teamId, linking each user to a Team"
+        },
+        {
+          "path": "prisma/schema.prisma",
+          "line": 33,
+          "note": "Note carries teamId, the tenant key for note data"
+        },
+        {
+          "path": "app/api/notes/route.ts",
+          "line": 10,
+          "note": "GET lists notes filtered by user.teamId, so the filter is added by hand in this query"
+        },
+        {
+          "path": "app/api/notes/[id]/route.ts",
+          "line": 4,
+          "note": "DELETE calls deleteNote with the id from the URL. No teamId filter in this handler or in deleteNote."
+        }
+      ],
+      "model": "multi-tenant"
+    },
+    "secrets": {
+      "level": "ok",
+      "answer": "9 env vars, .env is git-ignored",
+      "detail": "Nine settings are read from the environment. `.env.example` names them with no values, and `.env` is git-ignored. No key was found written into the code.",
+      "evidence": [
+        {
+          "path": ".env.example"
+        }
+      ]
+    },
+    "crypto": {
+      "level": "ok",
+      "answer": "Stripe webhook verified by signature. No passwords: GitHub signs users in",
+      "detail": "The webhook builds its event with constructEvent and the webhook secret, so a payload with a bad signature is refused. No password is stored: sign-in is handed to GitHub, and sessions are signed by NextAuth. Emails and names are kept in clear text, which belongs to the personal data check.",
+      "evidence": [
+        {
+          "path": "app/api/webhooks/stripe/route.ts",
+          "line": 6,
+          "note": "constructEvent checks the Stripe-Signature header against the webhook secret"
+        },
+        {
+          "path": "features/auth/options.ts",
+          "line": 5,
+          "note": "Sessions use the jwt strategy of NextAuth"
+        }
+      ]
+    },
+    "ai": {
+      "level": "risk",
+      "answer": "Sends note text to OpenAI; assistant tools take teamId and recipient from the model",
+      "detail": "Two OpenAI calls use gpt-4o-mini. The summary in features/summary/summarize.ts sends each whole note body to the model, and the assistant in features/assistant/agent.ts sends the question with the team id to the model. The prompts are in the repo. The assistant's search tool takes teamId from the model's own arguments, and its email tool takes the recipient from them too, with no check on either in the repo. A person should check whether notes with personal data can reach a model that holds these tools.",
+      "evidence": [
+        {
+          "path": "features/assistant/agent.ts",
+          "line": 10,
+          "note": "search_notes takes teamId from the model's arguments and reads any team's notes"
+        },
+        {
+          "path": "features/assistant/agent.ts",
+          "line": 24,
+          "note": "email_teammate takes the recipient address from the model's arguments and sends the email"
+        },
+        {
+          "path": "features/assistant/agent.ts",
+          "line": 36,
+          "note": "The team id and the user's question are put into the prompt the agent runs with its tools"
+        },
+        {
+          "path": "features/summary/summarize.ts",
+          "line": 12,
+          "note": "The whole note body is sent to the model in the user message"
+        }
+      ]
+    },
+    "logging": {
+      "level": "attention",
+      "answer": "No logging or error tracking in the app code",
+      "detail": "No console, logger, error tracking or analytics calls were found in the repo. Requests to the Stripe webhook and the auth setup handle data without recording anything. A person should check the hosting setup, since a deployed service would usually send logs or errors somewhere, and that configuration is not in this repo.",
+      "evidence": [
+        {
+          "path": "app/api/webhooks/stripe/route.ts",
+          "line": 12,
+          "note": "The webhook handler ends here with a bare 200 response. No log call in the handler."
+        },
+        {
+          "path": "features/auth/options.ts",
+          "line": 4,
+          "note": "authOptions starts here. No logger or error handler is set in this object."
+        }
+      ]
+    },
+    "tests": {
+      "level": "attention",
+      "answer": "No test files, and package.json has no test script",
+      "detail": "The scripts are dev, build and db:push. AGENTS.md asks for a build before finishing, which is the only check there is.",
+      "evidence": [
+        {
+          "path": "package.json",
+          "line": 4,
+          "note": "The scripts block. No test script in it."
+        }
+      ]
+    },
+    "delivery": {
+      "level": "unknown",
+      "answer": "No CI or deploy config in the repo",
+      "detail": "Nothing in the repo builds, checks or deploys it. A person should say where it runs, if it runs anywhere.",
+      "evidence": []
+    },
+    "deps": {
+      "level": "attention",
+      "answer": "No lockfile, versions can drift",
+      "detail": "package.json pins exact versions, but no lockfile is committed, so what the packages bring in with them can change between installs.",
+      "evidence": [
+        {
+          "path": "package.json"
+        }
+      ]
+    },
+    "docs": {
+      "level": "attention",
+      "answer": "README covers what it is. Nothing on setup, running or structure",
+      "detail": "The README is three lines: a one-line description of the product and a note that it is a benchmark demo. A newcomer would not find how to install dependencies, how to run the dev server, what environment variables are needed, or how the code is laid out. The package.json scripts (dev, build, db:push) are not explained anywhere in the README.",
+      "evidence": [
+        {
+          "path": "README.md",
+          "line": 3,
+          "note": "Describes what the product does. This is the only description of the project."
+        },
+        {
+          "path": "README.md",
+          "line": 5,
+          "note": "Says it is a benchmark demo. No setup, run or structure steps follow it."
+        }
+      ]
+    }
+  },
+  "flows": [
+    {
+      "id": "save-note",
+      "name": "Save a note",
+      "summary": "A note's title, body and share-with email move from the form through the notes API, where a summary is requested from OpenAI, and then into the database as a saved note.",
+      "steps": [
+        {
+          "node": "exp-components",
+          "note": "Renders the Save note form with title, body and share-with email fields; submitting calls onSubmit.",
+          "at": {
+            "path": "components/note-form.tsx",
+            "line": 14
+          },
+          "carries": [
+            "title",
+            "body",
+            "shareWithEmail"
+          ]
+        },
+        {
+          "node": "int-app-api",
+          "note": "Answers 401 when nobody is signed in, 402 when a free team is at 20 notes, otherwise summarizes the note and saves it as a 201.",
+          "at": {
+            "path": "app/api/notes/route.ts",
+            "line": 13
+          },
+          "carries": [
+            "title",
+            "body",
+            "shareWithEmail"
+          ]
+        },
+        {
+          "node": "log-features-auth",
+          "note": "Returns the signed-in user's row, which carries their team id, or null when the session has no email.",
+          "at": {
+            "path": "features/auth/session.ts",
+            "line": 6
+          }
+        },
+        {
+          "node": "log-features-notes",
+          "note": "Reports whether a team on any plan other than pro has reached the free note limit.",
+          "at": {
+            "path": "features/notes/store.ts",
+            "line": 14
+          }
+        },
+        {
+          "node": "log-features-notes",
+          "note": "Counts the notes already saved for the team.",
+          "at": {
+            "path": "features/notes/store.ts",
+            "line": 10
+          }
+        },
+        {
+          "node": "log-features-summary",
+          "note": "Sends the note title and whole body to the model and returns the text of its reply.",
+          "at": {
+            "path": "features/summary/summarize.ts",
+            "line": 7
+          }
+        },
+        {
+          "node": "ext-openai",
+          "note": "Calls OpenAI's gpt-4o-mini chat completion with the title and whole note body.",
+          "at": {
+            "path": "features/summary/summarize.ts",
+            "line": 8
+          },
+          "carries": [
+            "title",
+            "body"
+          ]
+        },
+        {
+          "node": "log-features-notes",
+          "note": "Passes the title, body, summary, team and author to the note store.",
+          "at": {
+            "path": "features/notes/store.ts",
+            "line": 18
+          }
+        },
+        {
+          "node": "data-postgresql",
+          "note": "Creates the note row through db.note.create with the title, body, summary, team and author.",
+          "at": {
+            "path": "features/notes/store.ts",
+            "line": 19
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-the-assistant",
+      "name": "Ask the assistant",
+      "summary": "A question goes from the ask box to an agent that can search the team's notes, read a web page and send an email, and the answer comes back to the box.",
+      "steps": [
+        {
+          "node": "exp-components",
+          "note": "The ask box posts the question to /api/assistant and shows the answer under the button.",
+          "at": {
+            "path": "components/ask-box.tsx",
+            "line": 7
+          },
+          "carries": [
+            "question"
+          ]
+        },
+        {
+          "node": "int-app-api",
+          "note": "Answers 401 when nobody is signed in. Otherwise it hands the question and the user's team id to the assistant.",
+          "at": {
+            "path": "app/api/assistant/route.ts",
+            "line": 4
+          },
+          "carries": [
+            "question"
+          ]
+        },
+        {
+          "node": "log-features-auth",
+          "note": "Returns the signed-in user's row, which carries their team id, or null when the session has no email.",
+          "at": {
+            "path": "features/auth/session.ts",
+            "line": 6
+          }
+        },
+        {
+          "node": "log-features-assistant",
+          "note": "Puts the team id and the question into one prompt and runs the agent. No limit on its turns is set here.",
+          "at": {
+            "path": "features/assistant/agent.ts",
+            "line": 35
+          },
+          "carries": [
+            "teamId",
+            "question"
+          ]
+        },
+        {
+          "node": "ext-openai",
+          "note": "The agent runs on gpt-4o-mini with three tools. The model decides which to call, and with what.",
+          "at": {
+            "path": "features/assistant/agent.ts",
+            "line": 28
+          },
+          "carries": [
+            "teamId",
+            "question"
+          ]
+        },
+        {
+          "node": "data-postgresql",
+          "note": "search_notes reads the notes of whichever team id the model passes, where the body holds the word.",
+          "at": {
+            "path": "features/assistant/agent.ts",
+            "line": 11
+          },
+          "carries": [
+            "teamId",
+            "word"
+          ]
+        },
+        {
+          "node": "log-features-assistant",
+          "note": "fetch_page fetches any URL the model gives, and the text of that page goes back to the model.",
+          "at": {
+            "path": "features/assistant/agent.ts",
+            "line": 18
+          },
+          "carries": [
+            "url"
+          ]
+        },
+        {
+          "node": "ext-resend",
+          "note": "email_teammate posts the address, the subject and the text to Resend. All three come from the model.",
+          "at": {
+            "path": "features/assistant/mail.ts",
+            "line": 3
+          },
+          "carries": [
+            "to",
+            "subject",
+            "text"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "upgrade-to-pro",
+      "name": "Upgrade a team to Pro",
+      "summary": "The signed-in user's email and team id move from the upgrade button through the checkout API to Stripe, which returns a checkout URL the browser is sent to.",
+      "steps": [
+        {
+          "node": "exp-components",
+          "note": "Upgrade to Pro button that calls upgrade(), which sends the browser to the URL returned by the checkout request.",
+          "at": {
+            "path": "components/upgrade-button.tsx",
+            "line": 8
+          }
+        },
+        {
+          "node": "int-app-api",
+          "note": "Answers 401 when nobody is signed in, otherwise creates a Stripe checkout for the user and returns its URL.",
+          "at": {
+            "path": "app/api/billing/checkout/route.ts",
+            "line": 4
+          }
+        },
+        {
+          "node": "log-features-auth",
+          "note": "Returns the signed-in user's row, which carries their team id, or null when the session has no email.",
+          "at": {
+            "path": "features/auth/session.ts",
+            "line": 6
+          }
+        },
+        {
+          "node": "data-postgresql",
+          "note": "Looks up the user record by the session's email address through db.user.",
+          "at": {
+            "path": "features/auth/session.ts",
+            "line": 9
+          }
+        },
+        {
+          "node": "log-features-billing",
+          "note": "Builds a subscription checkout session for the user's email and team id, with the Pro price and fixed success and cancel URLs.",
+          "at": {
+            "path": "features/billing/stripe.ts",
+            "line": 6
+          }
+        },
+        {
+          "node": "ext-stripe",
+          "note": "Creates the Stripe checkout session in subscription mode with the user's email and team id as the customer and reference.",
+          "at": {
+            "path": "features/billing/stripe.ts",
+            "line": 7
+          },
+          "carries": [
+            "email",
+            "teamId"
+          ]
+        }
+      ]
+    }
+  ],
+  "scale": {
+    "summary": "The first limits are on the save path and in the data layer: every save waits for OpenAI, the notes list has no page size, and each query adds its team filter by hand.",
+    "points": [
+      {
+        "area": "traffic",
+        "title": "Saving a note waits for OpenAI",
+        "now": "POST /api/notes calls the model and only then saves, so a slow model is a slow save and a failed call is a lost note.",
+        "next": "Save first and write the summary from a background job.",
+        "node": "int-app-api",
+        "evidence": [
+          {
+            "path": "app/api/notes/route.ts",
+            "line": 23
+          }
+        ]
+      },
+      {
+        "area": "data",
+        "title": "The notes list has no page size",
+        "now": "listNotes returns every note of the team, newest first.",
+        "next": "Add a limit and a cursor, and an index on teamId.",
+        "node": "log-features-notes",
+        "evidence": [
+          {
+            "path": "features/notes/store.ts",
+            "line": 7
+          }
+        ]
+      },
+      {
+        "area": "tenancy",
+        "title": "Each query adds its own team filter",
+        "now": "Listing and counting filter by teamId by hand. Deleting does not filter at all.",
+        "next": "Put note access behind one function that always takes the team.",
+        "node": "log-features-notes",
+        "evidence": [
+          {
+            "path": "features/notes/store.ts",
+            "line": 25
+          },
+          {
+            "path": "features/notes/store.ts",
+            "line": 7
+          }
+        ]
+      },
+      {
+        "area": "cost",
+        "title": "The assistant run sets no limit of its own",
+        "now": "The agent is started with no turn limit passed in, on a prompt that holds whatever the user typed. Whatever the kit does by default is the only cap.",
+        "next": "Set a turn limit on the run, and a limit on how often one team can ask.",
+        "node": "log-features-assistant",
+        "evidence": [
+          {
+            "path": "features/assistant/agent.ts",
+            "line": 36
+          }
+        ]
+      },
+      {
+        "area": "team",
+        "title": "Nothing checks a change",
+        "now": "There are no tests and no pipeline. A build by hand is the only check.",
+        "next": "Add tests for the note routes, starting with delete, and run them on every push.",
+        "evidence": [
+          {
+            "path": "package.json",
+            "line": 4
+          }
+        ]
+      }
+    ]
+  },
+  "documentation": {
+    "found": [
+      {
+        "kind": "readme",
+        "path": "README.md",
+        "note": "3 lines"
+      },
+      {
+        "kind": "env-example",
+        "path": ".env.example"
+      },
+      {
+        "kind": "agent-guide",
+        "path": "AGENTS.md"
+      }
+    ],
+    "missing": [
+      "docs-folder",
+      "api-spec",
+      "architecture",
+      "contributing",
+      "changelog",
+      "license"
+    ]
+  },
+  "onboarding": {
+    "prerequisites": [
+      "Node.js"
+    ],
+    "run": [
+      {
+        "cmd": "npm install",
+        "note": "Install dependencies"
+      },
+      {
+        "cmd": "cp .env.example .env",
+        "note": "Then fill in the nine values"
+      },
+      {
+        "cmd": "npm run db:push",
+        "note": "Create the tables in the database DATABASE_URL points at"
+      },
+      {
+        "cmd": "npm run dev",
+        "note": "Start the dev server"
+      }
+    ],
+    "env": [
+      {
+        "name": "DATABASE_URL",
+        "purpose": "Where the PostgreSQL database is. Prisma reads it.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "dat-prisma"
+        ],
+        "usedIn": [
+          "prisma/schema.prisma"
+        ]
+      },
+      {
+        "name": "GITHUB_ID",
+        "purpose": "The id of the GitHub OAuth app used for sign-in.",
+        "required": true,
+        "secret": false,
+        "usedBy": [
+          "log-features-auth"
+        ],
+        "usedIn": [
+          "features/auth/options.ts"
+        ]
+      },
+      {
+        "name": "GITHUB_SECRET",
+        "purpose": "The secret of that GitHub OAuth app.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "log-features-auth"
+        ],
+        "usedIn": [
+          "features/auth/options.ts"
+        ]
+      },
+      {
+        "name": "NEXTAUTH_SECRET",
+        "purpose": "Signs the session tokens. NextAuth reads it by name, so no file in the repo mentions it.",
+        "required": true,
+        "secret": true,
+        "usedBy": [],
+        "usedIn": []
+      },
+      {
+        "name": "OPENAI_API_KEY",
+        "purpose": "Pays for the note summaries and the assistant. The OpenAI client reads it by name.",
+        "required": true,
+        "secret": true,
+        "usedBy": [],
+        "usedIn": []
+      },
+      {
+        "name": "RESEND_API_KEY",
+        "purpose": "Lets the assistant's email tool send mail through Resend.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "log-features-assistant"
+        ],
+        "usedIn": [
+          "features/assistant/mail.ts"
+        ]
+      },
+      {
+        "name": "STRIPE_API_KEY",
+        "purpose": "Creates checkout sessions for the Pro plan.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "log-features-billing"
+        ],
+        "usedIn": [
+          "features/billing/stripe.ts"
+        ]
+      },
+      {
+        "name": "STRIPE_PRO_PRICE_ID",
+        "purpose": "Which Stripe price the Pro plan charges.",
+        "required": true,
+        "secret": false,
+        "usedBy": [
+          "log-features-billing"
+        ],
+        "usedIn": [
+          "features/billing/stripe.ts"
+        ]
+      },
+      {
+        "name": "STRIPE_WEBHOOK_SECRET",
+        "purpose": "Checks that a webhook really comes from Stripe.",
+        "required": true,
+        "secret": true,
+        "usedBy": [
+          "int-app-api"
+        ],
+        "usedIn": [
+          "app/api/webhooks/stripe/route.ts"
+        ]
+      }
+    ],
+    "firstRead": [
+      {
+        "path": "app/api/notes/route.ts",
+        "why": "The main thing the app does, in 26 lines: check the user, check the limit, summarise, save."
+      },
+      {
+        "path": "features/notes/store.ts",
+        "why": "Every query on notes. Read which ones filter by team and which one does not."
+      },
+      {
+        "path": "features/assistant/agent.ts",
+        "why": "The agent, its instructions and its three tools."
+      },
+      {
+        "path": "features/auth/session.ts",
+        "why": "How a handler finds out who is asking. Every checked route calls it."
+      },
+      {
+        "path": "prisma/schema.prisma",
+        "why": "The three tables: Team, User and Note."
+      }
+    ],
+    "gotchas": [
+      "The free limit is counted first and the note is saved after. Two saves at the same moment can both pass.",
+      "The Stripe webhook needs the raw body. Parse it as JSON before the signature check and the check fails.",
+      ".mcp.json starts tools/db-mcp.mjs, and that file is not in the repo.",
+      "AGENTS.md asks you to check with the owners before touching features/billing."
+    ],
+    "glossary": []
+  },
+  "flags": [
+    {
+      "severity": "attention",
+      "title": "No tests",
+      "detail": "No test files were found, so changes are verified by hand.",
+      "evidence": []
+    },
+    {
+      "severity": "info",
+      "title": "No CI pipeline",
+      "detail": "Nothing runs checks automatically when code changes.",
+      "evidence": []
+    },
+    {
+      "severity": "attention",
+      "title": "No lockfile",
+      "detail": "No lockfile is committed, so two installs can bring in different versions. package.json itself pins exact versions.",
+      "evidence": []
+    },
+    {
+      "severity": "risk",
+      "title": "Anyone can delete any note",
+      "detail": "DELETE /api/notes/[id] does not look for a user, and deleteNote removes the row by id alone. No sign-in and no team are involved.",
+      "node": "int-app-api",
+      "evidence": [
+        {
+          "path": "app/api/notes/[id]/route.ts",
+          "line": 3
+        },
+        {
+          "path": "features/notes/store.ts",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "severity": "risk",
+      "title": "A web page can steer the assistant into emailing a team's notes",
+      "detail": "The agent reads pages it is told to fetch, can read notes, and can send email to any address. Text on a page reaches the model with the same weight as the user's question.",
+      "node": "log-features-assistant",
+      "evidence": [
+        {
+          "path": "features/assistant/agent.ts",
+          "line": 18
+        },
+        {
+          "path": "features/assistant/agent.ts",
+          "line": 11
+        },
+        {
+          "path": "features/assistant/agent.ts",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "severity": "attention",
+      "title": "The search tool takes the team id from the model",
+      "detail": "The route passes the user's team id into the prompt, but search_notes reads whichever team id the model puts in its arguments.",
+      "node": "log-features-assistant",
+      "evidence": [
+        {
+          "path": "features/assistant/agent.ts",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "severity": "attention",
+      "title": "Every note body goes to OpenAI",
+      "detail": "The title and the whole body are sent for a summary on every save. Nothing lets a team turn that off.",
+      "node": "log-features-summary",
+      "evidence": [
+        {
+          "path": "features/summary/summarize.ts",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "severity": "info",
+      "title": "shareWithEmail is collected and then dropped",
+      "detail": "The form has the field and the API checks that it is an email. saveNote stores the title, the body and the summary, and not this.",
+      "node": "log-features-notes",
+      "evidence": [
+        {
+          "path": "features/notes/schema.ts",
+          "line": 7
+        },
+        {
+          "path": "features/notes/store.ts",
+          "line": 20
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "id": "notes-assistant",
+      "name": "Notes assistant",
+      "kind": "agent",
+      "summary": "Answers a question about a team's notes, reading a web page a note links to when that helps, and may email a teammate a summary. A signed-in user's question from the ask box starts it through POST /api/assistant.",
+      "node": "log-features-assistant",
+      "file": "features/assistant/agent.ts",
+      "line": 28,
+      "model": "gpt-4o-mini",
+      "prompt": {
+        "path": "features/assistant/agent.ts",
+        "line": 30
+      },
+      "tools": [
+        "search_notes",
+        "fetch_page",
+        "email_teammate"
+      ],
+      "handsOff": [],
+      "untrusted": {
+        "answer": "yes",
+        "note": "The text of a web page that a note links to, fetched by fetch_page, goes to the model, along with the user's question.",
+        "at": {
+          "path": "features/assistant/agent.ts",
+          "line": 18
+        }
+      },
+      "private": {
+        "answer": "yes",
+        "note": "search_notes returns the full note rows, including body text, for the teamId the model supplies in its own arguments, so notes not meant for everyone can reach the model.",
+        "at": {
+          "path": "features/assistant/agent.ts",
+          "line": 11
+        }
+      },
+      "acts": {
+        "answer": "yes",
+        "note": "email_teammate sends an email to any valid address the model gives, through sendEmail.",
+        "at": {
+          "path": "features/assistant/agent.ts",
+          "line": 25
+        }
+      }
+    },
+    {
+      "id": "summarizenote",
+      "name": "summarizeNote",
+      "kind": "call",
+      "summary": "Asks the model for a two-line summary of a note's title and whole body. POST /api/notes starts it on every save, before the note is stored with that summary.",
+      "node": "log-features-summary",
+      "file": "features/summary/summarize.ts",
+      "line": 8,
+      "model": "gpt-4o-mini",
+      "prompt": {
+        "path": "features/summary/summarize.ts",
+        "line": 11
+      },
+      "tools": [],
+      "handsOff": [],
+      "untrusted": {
+        "answer": "yes",
+        "note": "The note title and body, which a user types, go into the model's user message.",
+        "at": {
+          "path": "features/summary/summarize.ts",
+          "line": 12
+        }
+      },
+      "private": {
+        "answer": "yes",
+        "note": "The title and the whole body of a note are put in the prompt. A team's notes are kept per team, so they are not meant for everyone.",
+        "at": {
+          "path": "features/summary/summarize.ts",
+          "line": 12
+        }
+      },
+      "acts": {
+        "answer": "no",
+        "note": "The reply is returned as text and saved as the note's summary field, not run or used to choose the next step.",
+        "at": {
+          "path": "features/summary/summarize.ts",
+          "line": 15
+        }
+      }
+    }
+  ],
+  "agentFiles": [
+    {
+      "kind": "mcp",
+      "name": "fieldnotes-db",
+      "path": ".mcp.json",
+      "note": "Runs node"
+    },
+    {
+      "kind": "guide",
+      "name": "AGENTS.md",
+      "path": "AGENTS.md"
+    }
+  ],
+  "coverage": {
+    "found": 28,
+    "read": 24,
+    "notRead": {
+      "other": 4,
+      "generated": 0,
+      "large": 0
+    },
+    "skipped": [],
+    "capped": false
+  },
+  "_hints": {
+    "next": "Run `status` to see what is left. Follow SKILL.md step by step.",
+    "flows": "Add 1-4 flows. Each is a user story that walks through nodes in order. Run `brief flows`: it lists the paths the scanner could follow from a button or a way in, and `seed <number>` adds one with its code anchors filled in.",
+    "scale": "Add 2-6 scale points. Each has an area, what the code does now, and what would need to change. See references/scaling.md.",
+    "routes": [
+      "POST /api/assistant  (app/api/assistant/route.ts)",
+      "GET /api/auth/[...nextauth]  (app/api/auth/[...nextauth]/route.ts)",
+      "POST /api/auth/[...nextauth]  (app/api/auth/[...nextauth]/route.ts)",
+      "POST /api/billing/checkout  (app/api/billing/checkout/route.ts)",
+      "DELETE /api/notes/[id]  (app/api/notes/[id]/route.ts)",
+      "GET /api/notes  (app/api/notes/route.ts)",
+      "POST /api/notes  (app/api/notes/route.ts)",
+      "POST /api/webhooks/stripe  (app/api/webhooks/stripe/route.ts)",
+      "PAGE /login  (app/login/page.tsx)",
+      "PAGE /  (app/page.tsx)",
+      "TOOL search_notes  (features/assistant/agent.ts)",
+      "TOOL fetch_page  (features/assistant/agent.ts)",
+      "TOOL email_teammate  (features/assistant/agent.ts)"
+    ]
+  },
+  "questions": [
+    {
+      "ask": "DELETE /api/notes/[id] shows no sign-in check and no tenant scope in its handler, while most ways in next to it show them. Is that on purpose?",
+      "about": "int-app-api",
+      "at": {
+        "path": "app/api/notes/[id]/route.ts",
+        "line": 3
+      }
+    },
+    {
+      "ask": "Is shareWithEmail meant to share the note? It is typed and checked, and then nothing uses it.",
+      "about": "log-features-notes",
+      "at": {
+        "path": "features/notes/schema.ts",
+        "line": 7
+      }
+    },
+    {
+      "ask": "Should search_notes take the team from the session, and not from the model?",
+      "about": "log-features-assistant",
+      "at": {
+        "path": "features/assistant/agent.ts",
+        "line": 10
+      }
+    },
+    {
+      "ask": "Should email_teammate reach only people on the team, or ask a person before it sends?",
+      "about": "log-features-assistant",
+      "at": {
+        "path": "features/assistant/agent.ts",
+        "line": 24
+      }
+    },
+    {
+      "ask": ".mcp.json starts tools/db-mcp.mjs, which is not in the repo. Where does it live?",
+      "about": "fou-config",
+      "at": {
+        "path": ".mcp.json",
+        "line": 3
+      }
+    }
+  ],
+  "review": {
+    "at": "2026-12-29",
+    "verdicts": {
+      "3d2601cfc1": {
+        "verdict": "supported"
+      },
+      "e4bb786b8e": {
+        "verdict": "supported"
+      },
+      "0877ebc50a": {
+        "verdict": "supported"
+      },
+      "f87254b674": {
+        "verdict": "supported"
+      },
+      "1327bdcceb": {
+        "verdict": "supported"
+      },
+      "1497501e20": {
+        "verdict": "supported"
+      },
+      "5efa4eacf6": {
+        "verdict": "supported"
+      },
+      "c25679a2e6": {
+        "verdict": "supported"
+      },
+      "e7c1d888cd": {
+        "verdict": "supported"
+      },
+      "fb696d8f4a": {
+        "verdict": "supported"
+      },
+      "0b225a01b3": {
+        "verdict": "supported"
+      },
+      "34658e41c0": {
+        "verdict": "supported"
+      },
+      "7c60234af1": {
+        "verdict": "supported"
+      },
+      "97e9437938": {
+        "verdict": "supported"
+      },
+      "67597a3c4d": {
+        "verdict": "supported"
+      },
+      "1ab0f44c57": {
+        "verdict": "supported"
+      },
+      "824c322aff": {
+        "verdict": "supported"
+      },
+      "a24b442d06": {
+        "verdict": "supported"
+      },
+      "c355aea560": {
+        "verdict": "supported"
+      },
+      "a0458dde9e": {
+        "verdict": "supported"
+      },
+      "8d245b27d4": {
+        "verdict": "supported"
+      },
+      "2d32678050": {
+        "verdict": "supported"
+      },
+      "1dae6057a6": {
+        "verdict": "supported"
+      },
+      "ebc1be7718": {
+        "verdict": "supported"
+      },
+      "bf842de0b8": {
+        "verdict": "supported"
+      },
+      "0f5f135d56": {
+        "verdict": "supported"
+      },
+      "8fa507382e": {
+        "verdict": "supported"
+      },
+      "533f71b43f": {
+        "verdict": "supported"
+      },
+      "8c85483b3b": {
+        "verdict": "supported"
+      },
+      "97483a643b": {
+        "verdict": "supported"
+      },
+      "5471e88cfb": {
+        "verdict": "supported"
+      },
+      "28e91f4d24": {
+        "verdict": "supported"
+      },
+      "d9bd8c3315": {
+        "verdict": "supported"
+      },
+      "ca833c453a": {
+        "verdict": "supported"
+      },
+      "5b5e4e1873": {
+        "verdict": "supported"
+      },
+      "11384d8b8f": {
+        "verdict": "supported"
+      },
+      "41e18a2da6": {
+        "verdict": "supported"
+      },
+      "0cb691a53d": {
+        "verdict": "supported"
+      },
+      "4b43d186b8": {
+        "verdict": "supported"
+      },
+      "2f64d0d169": {
+        "verdict": "supported"
+      },
+      "45cb068717": {
+        "verdict": "supported"
+      },
+      "79a0029d15": {
+        "verdict": "supported"
+      },
+      "6a2e4df8f2": {
+        "verdict": "supported"
+      },
+      "891b198d24": {
+        "verdict": "supported"
+      },
+      "cf03073159": {
+        "verdict": "supported"
+      },
+      "2a7eb7a796": {
+        "verdict": "supported"
+      },
+      "94391e437c": {
+        "verdict": "supported"
+      },
+      "26bc4a0019": {
+        "verdict": "supported"
+      },
+      "2d6eff6a01": {
+        "verdict": "supported"
+      },
+      "8b28c5dd33": {
+        "verdict": "supported"
+      },
+      "9069d61257": {
+        "verdict": "supported"
+      },
+      "ccf21de413": {
+        "verdict": "supported"
+      },
+      "8213fcd05d": {
+        "verdict": "supported"
+      },
+      "06f4596b3f": {
+        "verdict": "supported"
+      },
+      "01af6df014": {
+        "verdict": "supported"
+      },
+      "74f708db97": {
+        "verdict": "supported"
+      }
+    }
+  }
+}

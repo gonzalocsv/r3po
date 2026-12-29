@@ -4,6 +4,8 @@ A finished R3po of [shadcn-ui/taxonomy](https://github.com/shadcn-ui/taxonomy), 
 
 Open [`map.html`](map.html) in a browser. It loads three.js from cdnjs, so the first open wants a network connection.
 
+This map was made with the first version of the standard. A current one is in [`../fieldnotes`](../fieldnotes): its tours show code, and it has the Agents and Questions views.
+
 | File | |
 |---|---|
 | [`passport.json`](passport.json) | What the agent filled in. Source of the rest |

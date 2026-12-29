@@ -244,6 +244,7 @@ assert.ok(/\/tickets\/\{ticket_id\}\/draft/.test(doc('API.md')) && /Signed-in us
 assert.ok(/Personal data/.test(doc('DATA.md')) && /How it could scale/.test(doc('ARCHITECTURE.md')) && /uvicorn/.test(doc('SETUP.md')));
 assert.ok(html.startsWith('<!DOCTYPE html>') && html.includes('"r3po":"0.3"') && !html.includes('__R3PO_DATA__') && !html.includes('_hints'));
 assert.ok(!html.includes(fakeKey) && !md.includes(fakeKey), 'the secret value must not reach the outputs');
+assert.ok(!/<(script|link)[^>]+(src|href)="https?:/.test(html), 'an offline map loads nothing from the network');
 assert.ok(html.includes('def read_ticket') && html.includes('[redacted]'), 'the map should show the cited source and redact secrets');
 assert.ok(html.includes('Copy prompt') && !html.includes('window.claude'), 'ask copies a prompt and does not call out');
 assert.ok(!html.includes('worktree copy'), 'a worktree copy must not be embedded');
