@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:r3po:passport:0.2",
+  "$id": "urn:r3po:passport:0.3",
   "title": "Repo Atlas passport",
   "type": "object",
   "required": [
@@ -17,7 +17,7 @@
   ],
   "properties": {
     "r3po": {
-      "const": "0.2"
+      "const": "0.3"
     },
     "repo": {
       "type": "object",
@@ -608,6 +608,34 @@
                   }
                 }
               }
+            }
+          },
+          "people": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "commits": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "last": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -1442,6 +1470,223 @@
         }
       }
     },
+    "agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "summary",
+          "file",
+          "untrusted",
+          "private",
+          "acts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "kind": {
+            "enum": [
+              "agent",
+              "call"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 360
+          },
+          "node": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "model": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handsOff": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "untrusted": {
+            "type": "object",
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "unknown"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "at": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            },
+            "description": "Can text from outside the code reach the model: what a user types, a web page, a file, an email, a tool result?"
+          },
+          "private": {
+            "type": "object",
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "unknown"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "at": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            },
+            "description": "Can the model see personal data, secrets or anything not meant for everyone, in what it is given or through a tool?"
+          },
+          "acts": {
+            "type": "object",
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "enum": [
+                  "yes",
+                  "no",
+                  "unknown"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "at": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            },
+            "description": "Can the model make something happen: send a message, call another service, change stored data, run code? Sending text to the model itself does not count."
+          }
+        }
+      }
+    },
+    "agentFiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "path"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "guide",
+              "skill",
+              "subagent",
+              "command",
+              "mcp",
+              "prompt"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "onboarding": {
       "type": "object",
       "required": [
@@ -1644,7 +1889,8 @@
                   "contributing",
                   "changelog",
                   "env-example",
-                  "license"
+                  "license",
+                  "agent-guide"
                 ]
               },
               "path": {
@@ -1667,7 +1913,8 @@
               "contributing",
               "changelog",
               "env-example",
-              "license"
+              "license",
+              "agent-guide"
             ]
           }
         }
@@ -1716,6 +1963,132 @@
                 "note": {
                   "type": "string"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ask"
+        ],
+        "properties": {
+          "ask": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "about": {
+            "type": "string"
+          },
+          "at": {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "by": {
+            "type": "string"
+          },
+          "on": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "found",
+        "read"
+      ],
+      "properties": {
+        "found": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notRead": {
+          "type": "object",
+          "properties": {
+            "other": {
+              "type": "integer"
+            },
+            "generated": {
+              "type": "integer"
+            },
+            "large": {
+              "type": "integer"
+            }
+          }
+        },
+        "tooLarge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "capped": {
+          "type": "boolean"
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": [
+        "verdicts"
+      ],
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "verdicts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "verdict"
+            ],
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "supported",
+                  "unclear",
+                  "unsupported"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "self": {
+                "const": true,
+                "description": "The reader was the writer of the statement."
               }
             }
           }

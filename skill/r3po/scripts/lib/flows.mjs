@@ -1,15 +1,15 @@
 // Leads for two judgment steps: which flows to write, and which ways in to open first.
 // Everything here is derived from the passport. None of it is a fact until someone has read the lines it points at.
-import { STANDARD } from './catalog.mjs';
+import { STANDARD, NO_CALLER } from './catalog.mjs';
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'flow';
 const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE', 'ACTION', 'MUTATION']);
 const key = (r) => `${r.node} ${r.method} ${r.path}`;
-const OPEN_BY_NATURE = /(^|[/._-])(auth|login|logout|signin|sign-in|signup|sign-up|register|callback|oauth|health|healthz|ping|webhooks?)([/._-]|$)/i;
+export const OPEN_BY_NATURE = /(^|[/._-])(auth|login|logout|signin|sign-in|signup|sign-up|register|callback|oauth|health|healthz|ping|webhooks?)([/._-]|$)/i;
 
 /** Every way in that takes a request: routes, server actions and procedures. Screens, commands and anything declared inside tests are left out. */
 export function entries(p) {
-  return (p.nodes || []).filter((n) => n.kind !== 'test').flatMap((n) => (n.routes || []).filter((r) => !['PAGE', 'CMD'].includes(r.method)).map((r) => ({ ...r, node: n.id })));
+  return (p.nodes || []).filter((n) => n.kind !== 'test').flatMap((n) => (n.routes || []).filter((r) => !NO_CALLER.includes(r.method)).map((r) => ({ ...r, node: n.id })));
 }
 
 /**
@@ -19,12 +19,12 @@ export function entries(p) {
 export function outliers(p) {
   // sign-in pages, callbacks, health checks and webhooks have no session by nature: they are not peers for the checks on who is calling
   const all = entries(p).filter((r) => !OPEN_BY_NATURE.test(r.path) && !r.guards?.signature); const out = new Map(); const groups = [];
-  for (const n of p.nodes || []) { const rows = all.filter((r) => r.node === n.id); if (rows.length >= 3) groups.push({ peers: `on ${n.name}`, rows }); }
+  for (const n of p.nodes || []) { const rows = all.filter((r) => r.node === n.id); if (rows.length >= 3) groups.push({ peers: `on ${n.name}`, near: 'next to it', rows }); }
   for (const [peers, test] of [['that change something', (r) => WRITES.has(r.method)], ['that only read', (r) => !WRITES.has(r.method)]]) { const rows = all.filter(test); if (rows.length >= 3) groups.push({ peers, rows }); }
   for (const g of groups) for (const def of STANDARD.guards) {
     const have = g.rows.filter((r) => r.guards?.[def.id]).length;
     if (have === g.rows.length || have / g.rows.length < 0.6) continue;
-    for (const r of g.rows) if (!r.guards?.[def.id] && !out.has(key(r) + def.id)) out.set(key(r) + def.id, { node: r.node, method: r.method, path: r.path, file: r.file, line: r.line, guard: def.id, name: def.name, have, of: g.rows.length, peers: g.peers });
+    for (const r of g.rows) if (!r.guards?.[def.id] && !out.has(key(r) + def.id)) out.set(key(r) + def.id, { node: r.node, method: r.method, path: r.path, file: r.file, line: r.line, guard: def.id, name: def.name, have, of: g.rows.length, peers: g.peers, near: g.near || g.peers });
   }
   return [...out.values()];
 }

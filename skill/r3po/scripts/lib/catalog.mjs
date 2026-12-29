@@ -2,7 +2,7 @@
 // The scanner is deterministic: the same repo always produces the same scan.
 
 export const STANDARD = {
-  version: '0.2',
+  version: '0.3',
   layers: [
     { id: 'experience', name: 'Experience', description: 'What people see and touch: pages, screens, components, client-side state.' },
     { id: 'interface', name: 'Interface', description: 'Where requests enter: API routes, server actions, webhooks, CLI commands, middleware.' },
@@ -13,6 +13,8 @@ export const STANDARD = {
   ],
   kinds: ['ui', 'entry', 'service', 'job', 'ai', 'datastore', 'schema', 'external', 'config', 'test', 'tooling'],
   tags: ['pii', 'sensitive', 'auth', 'tenant', 'secrets', 'ai', 'public', 'payments'],
+  // what each tag says about a part
+  tagUse: { pii: 'stores, reads or sends personal data', sensitive: 'handles health, financial, biometric or children\'s data', auth: 'is part of signing in or checking a session', tenant: 'has its data scoped by a tenant key', secrets: 'manages credentials beyond its own settings', ai: 'calls an AI model, or is one', public: 'can be reached without signing in', payments: 'takes part in charging money' },
   linkKinds: ['calls', 'renders', 'reads', 'writes', 'reads-writes', 'sends', 'authenticates', 'triggers', 'configures', 'tests'],
   levels: ['ok', 'attention', 'risk', 'unknown', 'na'],
   access: ['public', 'signed-in', 'role', 'key', 'unknown'],
@@ -33,9 +35,31 @@ export const STANDARD = {
     { id: 'cost', name: 'Cost as it grows' },
     { id: 'operations', name: 'Running it day to day' },
   ],
+  // What a map made this way cannot see. Every map says so, so that no reader takes it for more than it is.
+  limits: [
+    'The code was read, not run. Nothing here was watched happening.',
+    'A handler is followed one call deep. What happens further down is in a tour only when the writer followed it by hand.',
+    'A check is looked for in the handler\'s own lines. One that sits in middleware, a wrapper or a framework setting shows as not seen here.',
+    'A field is followed by its name. A field that is renamed on the way is lost.',
+    'Agents, tools and prompts are found by their shape in the code. One that is put together while the program runs is not found.',
+  ],
+  // What a second reader may say about a statement and the lines it cites.
+  verdicts: ['supported', 'unclear', 'unsupported'],
+  // Three questions asked of every agent. When all three are yes, text from outside can steer it into sending private data out.
+  exposure: [
+    { id: 'untrusted', name: 'Reads text it does not control', question: 'Can text from outside the code reach the model: what a user types, a web page, a file, an email, a tool result?' },
+    { id: 'private', name: 'Can see private data', question: 'Can the model see personal data, secrets or anything not meant for everyone, in what it is given or through a tool?' },
+    { id: 'acts', name: 'Can send things out or change things', question: 'Can the model make something happen: send a message, call another service, change stored data, run code? Sending text to the model itself does not count.' },
+  ],
+  // Files that tell an agent what to do or give it tools. The first five are for coding agents working on the repo.
+  agentFileKinds: [
+    { id: 'guide', name: 'Instructions for coding agents' }, { id: 'skill', name: 'Skills' }, { id: 'subagent', name: 'Sub-agents kept in files' },
+    { id: 'command', name: 'Commands' }, { id: 'mcp', name: 'MCP servers set up for the repo' }, { id: 'prompt', name: 'Prompts kept in files' },
+  ],
   docKinds: [
     { id: 'readme', name: 'README' }, { id: 'docs-folder', name: 'Docs folder' }, { id: 'api-spec', name: 'API reference' }, { id: 'architecture', name: 'Architecture notes' },
     { id: 'contributing', name: 'Contributing guide' }, { id: 'changelog', name: 'Changelog' }, { id: 'env-example', name: 'Example env file' }, { id: 'license', name: 'License' },
+    { id: 'agent-guide', name: 'Instructions for coding agents' },
   ],
   severities: ['info', 'attention', 'risk'],
   statuses: ['prototype', 'internal', 'production', 'unknown'],
@@ -57,8 +81,11 @@ export const STANDARD = {
   stackCategories: ['language', 'framework', 'ui', 'styling', 'database', 'orm', 'auth', 'payments', 'ai', 'email', 'storage', 'analytics', 'monitoring', 'queue', 'api', 'testing', 'tooling', 'infra'],
 };
 
-// Passports written to an older version of the standard are still read. 0.2 only added fields, so a 0.1 passport is a valid 0.2 passport.
-export const OLDER_VERSIONS = ['0.1'];
+// Ways in that are not requests from outside: a screen, a command, a tool a model calls. They have no caller to check, so they are left out of the access table.
+export const NO_CALLER = ['PAGE', 'CMD', 'TOOL'];
+
+// Passports written to an older version of the standard are still read. 0.2 and 0.3 only added fields, so an older passport is a valid 0.3 passport.
+export const OLDER_VERSIONS = ['0.1', '0.2'];
 
 export const IGNORE_DIRS = new Set([
   '.git', 'node_modules', '.next', '.nuxt', '.svelte-kit', '.turbo', '.vercel', '.cache', '.parcel-cache',
@@ -69,9 +96,10 @@ export const IGNORE_DIRS = new Set([
 
 // Agent tools keep full checkouts in hidden folders: .claude/worktrees, .agents/worktrees.
 // A folder named worktrees anywhere else can be real source, so only the hidden ones are skipped.
+// An installed copy of this skill (.claude/skills/r3po, .agents/skills/r3po) is the tool, not the repo being mapped.
 export function ignoredDir(parent, name) {
   if (IGNORE_DIRS.has(name)) return true;
-  return name === 'worktrees' && parent.startsWith('.');
+  return (name === 'worktrees' && parent.startsWith('.')) || (name === 'r3po' && parent === 'skills');
 }
 
 export const LANGS = {
@@ -151,6 +179,9 @@ export const PACKAGES = {
   ollama: T('Ollama', 'ai'), '@modelcontextprotocol/sdk': T('MCP', 'ai'), mcp: T('MCP', 'ai'), transformers: T('Hugging Face Transformers', 'ai'),
   '@huggingface/inference': T('Hugging Face', 'ai', { ext: 'Hugging Face' }), elevenlabs: T('ElevenLabs', 'ai', { ext: 'ElevenLabs' }),
   '@anthropic-ai/claude-agent-sdk': T('Claude Agent SDK', 'ai', { ext: 'Anthropic' }), 'openai-agents': T('OpenAI Agents SDK', 'ai', { ext: 'OpenAI' }),
+  'claude-agent-sdk': T('Claude Agent SDK', 'ai', { ext: 'Anthropic' }), claude_agent_sdk: T('Claude Agent SDK', 'ai', { ext: 'Anthropic' }), '@openai/agents': T('OpenAI Agents SDK', 'ai', { ext: 'OpenAI' }), agents: T('OpenAI Agents SDK', 'ai', { ext: 'OpenAI' }),
+  '@modelcontextprotocol/server': T('MCP', 'ai'), '@modelcontextprotocol/client': T('MCP', 'ai'), fastmcp: T('MCP', 'ai'), '@mastra/core': T('Mastra', 'ai'), crewai: T('CrewAI', 'ai'),
+  'pydantic-ai': T('Pydantic AI', 'ai'), pydantic_ai: T('Pydantic AI', 'ai'), 'google-adk': T('Google ADK', 'ai', { ext: 'Google Gemini' }), '@google/adk': T('Google ADK', 'ai', { ext: 'Google Gemini' }),
   // email + messaging
   resend: T('Resend', 'email', { ext: 'Resend' }), postmark: T('Postmark', 'email', { ext: 'Postmark' }), nodemailer: T('Nodemailer (SMTP)', 'email', { ext: 'SMTP email' }),
   '@sendgrid/mail': T('SendGrid', 'email', { ext: 'SendGrid' }), sendgrid: T('SendGrid', 'email', { ext: 'SendGrid' }), twilio: T('Twilio', 'email', { ext: 'Twilio' }),

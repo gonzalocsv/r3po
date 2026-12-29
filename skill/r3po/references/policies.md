@@ -27,6 +27,7 @@ Rules that apply to every policy:
 - `ok`, `attention` and `risk` need at least one evidence entry. No evidence means `unknown`.
 - `answer` states what is true, and names where: "Stores name and email on the User model". It does not judge, and it does not say "personal data is handled" with no place attached.
 - The cited line is the line that shows the finding. Line 1 of a long file counts only when that line is the finding.
+- When the finding is that something is not there, cite the place where it would be and say what that place does not hold: the `scripts` block for "no test script", the handler for "no sign-in check". When it could be anywhere in the repo, such as no lockfile or no CI folder, give a path with no line. An entry with no line is not sent to the second check.
 - `nodes` is optional. When you leave it out, the map highlights nodes by tag. Fill it in when you know exactly which nodes are involved.
 - Run `brief policy <id>` first. It lists the scanner's keyword hits for that policy.
 
@@ -160,6 +161,8 @@ Look at: password storage, token generation, webhook signature checks, field enc
 
 SHA-256 for checksums, cache keys or content hashes is fine and not a finding. It is only a problem as a password hash.
 
+An email or a name in clear text is personal data, and belongs to `pii`, not here. A provider's customer id is not a token. When sign-in is handed to a provider and no password is stored, say so: that and a verified webhook is `ok`.
+
 ## ai
 
 **Does it call AI models, and what data is sent to them?**
@@ -173,7 +176,7 @@ Look at: AI SDK imports, prompt construction, what variables are interpolated in
 | User content or personal data is sent to a model | `attention` | Sends [what] to [provider] for [purpose] |
 | Sensitive data sent to a model, model output executed as code or SQL, or user input reaches a prompt with tool access and no checks | `risk` | [what] sent to [provider], or model output run as [what] |
 
-Also do: tag the calling nodes and the provider node `ai`. Put `data` on the link to the provider listing what is sent. Add a flow that shows the path from user input to the model, with `at` on the step that builds the prompt and `carries` naming what goes into it.
+Also do: tag the calling nodes and the provider node `ai`. Put `data` on the link to the provider listing what is sent. Add a flow that shows the path from user input to the model, with `at` on the step that builds the prompt and `carries` naming what goes into it. Describe every entry that `brief agents` lists, and answer its three questions: see `passport-spec.md`, section agents. An agent that reads text it does not control, can see private data and can send things out is `risk` here, and a flag.
 
 In `detail`, name the models and say whether prompts are in the repo and where.
 

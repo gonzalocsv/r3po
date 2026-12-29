@@ -8,6 +8,12 @@ The centre is the model. Drag to turn it. Shift-drag, right-drag, or hold Space 
 
 The right side is one sheet. It shows whatever you picked, and it remembers how you got there. Widen it or close it.
 
+## What the map did not see
+
+The overview ends with a closed section of that name: how many files the scanner read line by line and how many it did not, the folders it did not open, where the second check stands, and what no reading of code can show. Read it once. It is the edge of everything else on the page.
+
+If the code has changed since the map was read, the overview says so near the top, with the number of files that differ and the parts they belong to. A statement that cites a changed file carries a grey ring and a note.
+
 ## The floors
 
 Top to bottom, always this order, including the floors that are empty:
@@ -51,15 +57,21 @@ The bar under the model recolours the whole stack to answer one question. Parts 
 
 ## The list on the left
 
-**Understand.** Overview, the parts, tours, the documentation R3po wrote, and "Start here" (how to run it, which files to open first).
+**Understand.** Overview, the parts, tours, the documentation R3po wrote, "Start here", and the questions for the owners.
+
+"Start here" is a first hour, in order: get it running, follow one request, read these files first, know who to ask, know what is not settled. Who to ask is read from the commit history and the code owners file: the people who changed each part most, and when they last did.
+
+"Questions" holds what the code could not say and a person can: why a check is absent, whether a limit is meant. An open one has a grey ring. An answered one shows the answer, who gave it and when. The map never answers one itself.
 
 A tour numbers the parts in a flow, moves the camera to keep them in view, and draws a thicker line along the steps so far. A good tour is one thing a person does, not a diagram of the whole architecture.
 
 The step you are on shows the lines of code where it happens, and what is carried to it: the field names, with the personal ones in magenta. On the model, a bead runs from the step before to this one, and a small tag names what it carries. That is the request, followed by hand through the code. Read a tour before you read a folder.
 
-**Trace.** Buttons and forms, APIs, data, secrets and settings.
+**Trace.** Buttons and forms, APIs, agents, data, secrets and settings.
 
 Open a button and you get the route it hits, when the scanner could match one, and for a form the fields it sends. Open a route and you get the buttons that hit it, and who is allowed to call it: anyone, signed-in users, a specific role, a key or a signature, or not checked. You also get the handler itself, from the line it starts at, the shape it takes, what it reaches next, and the checks seen in those lines: sign-in, role, tenant, input, rate limit, signature. A check that is not listed was not seen in the handler. It can still be in middleware, so treat the list as where to look, not as a verdict. Open a part and you can see where its functions are used. These are searches. They are not a compiler's call graph, and they miss anything built from a string at runtime.
+
+"Agents" is there when the repo has an agent, a tool or a file kept for agents. Each agent shows the model it runs on, the lines that tell it what to do, the tools it can call, the agents it hands off to, and whether a limit on its steps was seen in that file. Then three answers, each with the line that shows it: does it read text it does not control, can it see private data, can it send things out or change things. Three yes answers on one agent get a red sentence. That is the combination where text from outside can steer a model into sending private data out. A tool is listed like a route, with its handler. Only a model calls it, so it has no "who can call it". Below the agents are the MCP servers set up for the repo and the files that instruct coding agents.
 
 The data section lists tables and fields. A field marked personal, and a line marked as carrying personal data, are how you follow an email address across the picture.
 
@@ -72,6 +84,8 @@ Secrets are names, files and lines. The values are not in the passport. If you f
 **Review.** The thirteen checks, a note on scaling, flags, and "Ask a question".
 
 The checks use the same words on every map. Fine, worth a look, problem, not known, does not apply. Each one expands to the answer, a bit of context, and the file it came from. Read the flags before you read the checks. A flag is one specific thing. A check is the question.
+
+Under a check, a flag, a tour step, a scaling point or a route you may see one more line. A green dot: a second reader was shown that statement and the lines it cites, and found it there. An amber triangle: it could not tell. A red square: it did not find it, and says why. When the line starts "The writer, checking its own work", there was no second reader. No line at all means nobody compared that statement with its lines.
 
 Scaling is what the code does today, and what would have to change. It is not a measurement.
 

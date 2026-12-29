@@ -3,7 +3,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ignoredDir, LANGS, CODE_LANGS, PACKAGES, FILE_TECH, LOCKFILES, SIGNALS, AI_COAUTHOR } from './catalog.mjs';
+import { ignoredDir, IGNORE_DIRS, LANGS, CODE_LANGS, PACKAGES, FILE_TECH, LOCKFILES, SIGNALS, AI_COAUTHOR, NO_CALLER } from './catalog.mjs';
+import { readAgents, agentFiles } from './agents.mjs';
 import { actionsOf, importedNames, importedNamesPy, tablesOf, shapesOf, inlineShape, buildReferences, lineAt, bodyOf, handlerSpans, guardsIn, fileGuards, takesOf, callsOf, packageBindings, usesIn } from './trace.mjs';
 
 const MAX_FILE_BYTES = 400_000;
@@ -12,8 +13,9 @@ const JS_EXT = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.svelte',
 const UI_EXT = new Set(['tsx', 'jsx', 'vue', 'svelte', 'astro', 'css', 'scss', 'less', 'html']);
 const posix = (p) => p.split(path.sep).join('/');
 
+/** Every file under the root, outside the folders that are never read. `skipped` names those folders, `capped` says the walk stopped early. */
 function walk(root) {
-  const out = [];
+  const out = []; const skipped = new Set();
   const stack = [''];
   while (stack.length && out.length < MAX_FILES) {
     const rel = stack.pop();
@@ -23,11 +25,11 @@ function walk(root) {
     for (const e of entries) {
       const r = rel ? rel + '/' + e.name : e.name;
       if (e.isSymbolicLink()) continue;
-      if (e.isDirectory()) { if (!ignoredDir(rel.slice(rel.lastIndexOf('/') + 1), e.name)) stack.push(r); }
+      if (e.isDirectory()) { if (!ignoredDir(rel.slice(rel.lastIndexOf('/') + 1), e.name)) stack.push(r); else if (e.name !== '.git' && e.name !== '.r3po') skipped.add(IGNORE_DIRS.has(e.name) ? e.name : r); }
       else if (e.isFile()) out.push(r);
     }
   }
-  return out.sort();
+  return { all: out.sort(), skipped: [...skipped].sort(), capped: stack.length > 0 };
 }
 
 const readText = (abs) => {
@@ -59,7 +61,7 @@ export function roleOf(p) {
   if (!uiFile && (has(/\/(routes?|routers?|controllers?|handlers?|webhooks?|graphql|trpc|actions|cli|commands|endpoints|resolvers|functions|lambdas?)\//) || /^(server|main|app|index)\.(py|go|rs)$/.test(base) || (/^(server|app)\.(ts|js|mjs)$/.test(base) && depth <= 3))) return { layer: 'interface', kind: 'entry' };
   if (has(/\/(jobs?|workers?|cron|queues?|tasks|schedulers?)\//)) return { layer: 'logic', kind: 'job' };
   if (has(/\/(agents?|prompts?|llm|ai|rag|chains?|mcp)\//)) return { layer: 'logic', kind: 'ai' };
-  if (uiFile || has(/\/(components?|pages|views|templates|ui|styles?|hooks|screens|layouts?|public|assets|content|widgets|features)\//) || (has(/\/app\//) && /^(page|layout|loading|error|not-found|template)\./.test(base))) return { layer: 'experience', kind: 'ui' };
+  if (uiFile || has(/\/(components?|pages|views|templates|ui|styles?|hooks|screens|layouts?|public|assets|content|widgets)\//) || (has(/\/app\//) && /^(page|layout|loading|error|not-found|template)\./.test(base))) return { layer: 'experience', kind: 'ui' };
   if (depth === 1 || has(/\/(config|configs|settings|env)\//) || /\.config\.\w+$/.test(base) || /^\./.test(base) || ['json', 'yml', 'yaml', 'toml', 'md', 'lock', 'txt', 'ini', 'cfg'].includes(ext)) return { layer: 'foundation', kind: 'config' };
   return { layer: 'logic', kind: 'service' };
 }
@@ -139,7 +141,8 @@ function routesOf(p, text, lang) {
   return routes;
 }
 
-function gitInfo(root) {
+const BOT = /\[bot\]$|^(dependabot|renovate|github-actions|semantic-release)|[-_ ]bot$/i;
+function gitInfo(root, withPeople) {
   const git = (...args) => { try { return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32e6 }).trim(); } catch { return ''; } };
   if (!git('rev-parse', '--is-inside-work-tree')) return null;
   const log = git('log', '-n', '3000', '--format=%x1e%an%x1f%aI%x1f%B');
@@ -147,6 +150,13 @@ function gitInfo(root) {
   const ai = commits.filter((c) => AI_COAUTHOR.test(c.body));
   const tools = {};
   for (const c of ai) { const m = c.body.match(AI_COAUTHOR); const t = (m[2] || 'claude').toLowerCase(); tools[t] = (tools[t] || 0) + 1; }
+  // who has worked where in the last year, by folder, so the map can say who to ask. Names only, never an address.
+  const people = {};
+  if (withPeople) for (const c of git('log', '--since=1.year', '-n', '2000', '--no-merges', '--relative', '--format=%x1e%an%x1f%aI', '--name-only').split('\x1e').filter(Boolean)) {
+    const [head, ...paths] = c.split('\n'); const [author, date] = head.split('\x1f'); if (!author || BOT.test(author)) continue;
+    // one count for each folder a commit touched, however many files it changed there
+    for (const dir of new Set(paths.filter((f) => f.trim()).map((f) => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '')))) { const e = ((people[dir] ||= {})[author] ||= [0, '']); e[0]++; const month = (date || '').slice(0, 7); if (month > e[1]) e[1] = month; }
+  }
   let remote = git('config', '--get', 'remote.origin.url').replace(/\/\/[^@/]+@/, '//').replace(/^git@([^:]+):/, 'https://$1/').replace(/\.git$/, '');
   return {
     commit: git('rev-parse', '--short', 'HEAD'), branch: git('rev-parse', '--abbrev-ref', 'HEAD'), remote: remote || null,
@@ -154,13 +164,16 @@ function gitInfo(root) {
     firstCommit: commits.at(-1)?.date?.slice(0, 10) || null, lastCommit: commits[0]?.date?.slice(0, 10) || null,
     aiCommits: { count: ai.length, share: commits.length ? +(ai.length / commits.length).toFixed(3) : 0, tools },
     shallow: git('rev-parse', '--is-shallow-repository') === 'true',
+    ...(Object.keys(people).length ? { people } : {}),
   };
 }
 
-export function scan(rootArg) {
+export function scan(rootArg, { people = true } = {}) {
   const root = path.resolve(rootArg);
-  const all = walk(root);
+  const { all, skipped, capped } = walk(root);
   const fileSet = new Set(all);
+  // what was found and not read, by reason. A code file that was too large is the one a reader most needs to know about, so those are named.
+  const notRead = { other: 0, generated: 0, large: 0 }; const tooLarge = [];
   const stack = new Map(); // name -> {name, category, version, evidence[], ext, store, packages[]}
   const addTech = (t, evidence, version, pkg) => {
     if (!t) return;
@@ -247,9 +260,10 @@ export function scan(rootArg) {
     const base = path.posix.basename(p);
     const ext = base.includes('.') ? base.slice(base.lastIndexOf('.') + 1).toLowerCase() : '';
     const lang = LANGS[ext] || (/^Dockerfile/.test(base) ? 'Docker' : null);
-    if (!lang || LOCKFILES.includes(base) || /\.min\.(js|css)$/.test(base) || /\.(d\.ts|map|snap)$/.test(base) || (lang === 'JSON' && !/^(package|tsconfig|vercel|firebase|components)\.json$/.test(base))) continue;
+    if (!lang || (lang === 'JSON' && !/^(package|tsconfig|vercel|firebase|components)\.json$/.test(base))) { notRead.other++; continue; }
+    if (LOCKFILES.includes(base) || /\.min\.(js|css)$/.test(base) || /\.(d\.ts|map|snap)$/.test(base)) { notRead.generated++; continue; }
     const text = readText(path.join(root, p));
-    if (text == null) continue;
+    if (text == null) { notRead.large++; if (tooLarge.length < 8) tooLarge.push(p); continue; }
     if (base === 'schema.prisma') { const m = text.match(/datasource\s+\w+\s*{[^}]*?provider\s*=\s*"(\w+)"/); if (m && ENGINES[m[1]]) addSource(ENGINES[m[1]], p); }
     if (/compose.*\.ya?ml$/.test(base)) for (const m of text.matchAll(/image:\s*["']?(?:[\w.-]+\/)*(postgres|mysql|mariadb|mongo|redis)\b/g)) addSource(ENGINES[m[1]], p);
     if (/^drizzle\.config\./.test(base)) { const m = text.match(/dialect:\s*['"](\w+)['"]/); if (m && ENGINES[m[1]]) addSource(ENGINES[m[1]], p); }
@@ -265,6 +279,10 @@ export function scan(rootArg) {
     if (isCode && lang !== 'CSS' && lang !== 'HTML') {
       f.symbols = symbolsOf(text, lang);
       f.routes = routesOf(p, text, lang);
+      if (role.kind !== 'test') {
+        // a tool is a way in that a model calls, so it is read like one. An agent is where a model is told what to do.
+        try { const seen = readAgents(text, lang); for (const t of seen.tools) if (f.routes.length < 40) f.routes.push({ method: 'TOOL', path: t.name, line: lineAt(text, t.idx), idx: t.idx, ...(t.how ? { how: t.how } : {}), ...(t.as ? { as: t.as } : {}) }); if (seen.agents.length) f.agents = seen.agents.map(({ idx, ...a }) => a); } catch { /* leads: a file that cannot be read for them is skipped */ }
+      }
       const imp = new Set(); const pk = new Set();
       if (['TypeScript', 'JavaScript', 'Vue', 'Svelte', 'Astro'].includes(lang)) {
         for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"]([^'"\n]+)['"]/g)) { const r = resolveJs(p, m[1]); if (r.file && r.file !== p) imp.add(r.file); else if (r.pkg) pk.add(r.pkg); }
@@ -341,9 +359,10 @@ export function scan(rootArg) {
           const reach = usesIn(gt, [{ start: at, end: at + body.length }], bindingsOf(c.file), importsOf(g, gt), bindingsOf); if (reach.length) c.uses = reach;
         }
         if (calls.length) r.calls = calls;
-        const reach = usesIn(text, spans, bindingsOf(f.path), imported, bindingsOf, new Set(calls.flatMap((c) => [c.target, c.through]))); if (reach.length) r.uses = reach;
+        // on a tool's own first line, the helper that declares it comes from an AI kit. That is the declaration, not a call to a model.
+        const reach = usesIn(text, spans, bindingsOf(f.path), imported, bindingsOf, new Set(calls.flatMap((c) => [c.target, c.through]))).filter((u) => r.method !== 'TOOL' || u.line !== r.line); if (reach.length) r.uses = reach;
         for (const c of calls) delete c.through;
-        if (r.method === 'CMD') continue; // a command has no caller to check and no request to shape
+        if (NO_CALLER.includes(r.method)) continue; // a command or a tool has no caller to check and no request to shape
         const guards = guardsIn(text, spans);
         for (const g of shared) if (g.idx < idx && !guards[g.id]) guards[g.id] = g.line;
         if (Object.keys(guards).length) r.guards = guards;
@@ -365,22 +384,26 @@ export function scan(rootArg) {
   const readme = all.find((p) => /^readme(\.md|\.mdx|\.rst|\.txt)?$/i.test(p)) || null;
   const readmeText = readme ? (readText(path.join(root, readme)) || '') : '';
   return {
-    r3poScan: '0.2', name: pkgName || path.basename(root), description, license,
+    r3poScan: '0.3', name: pkgName || path.basename(root), description, license,
     readme: readme && { path: readme, excerpt: readmeText.replace(/<[^>]+>/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').split('\n').filter((l) => l.trim()).slice(0, 14).join('\n').slice(0, 1200) },
-    git: gitInfo(root),
+    git: gitInfo(root, people),
+    // who the repo says owns what: the handles in a CODEOWNERS file, in file order. Addresses are left out.
+    owners: (readText(path.join(root, all.find((p) => /^(\.github\/|docs\/)?CODEOWNERS$/.test(p)) || '\0')) || '').split('\n').map((l) => l.replace(/#.*$/, '').trim().split(/\s+/)).filter((x) => x.length > 1).map(([pattern, ...who]) => ({ pattern, owners: who.filter((w) => w.startsWith('@')) })).filter((r) => r.owners.length).slice(0, 200),
     totals: { files: files.length, codeFiles: files.filter((f) => CODE_LANGS.has(f.lang)).length, loc: totalLoc, testFiles },
+    coverage: { found: all.length, read: files.length, notRead, tooLarge, skipped, capped, limits: { files: MAX_FILES, bytes: MAX_FILE_BYTES } },
     languages, manifests, scripts,
     stack: [...stack.values()].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)),
     lockfiles: all.filter((p) => LOCKFILES.includes(path.posix.basename(p))),
     ci: all.filter((p) => p.startsWith('.github/workflows/') || p === '.gitlab-ci.yml' || p.startsWith('.circleci/')),
     env: [...env.values()].sort((a, b) => a.name.localeCompare(b.name)),
     datasources, envFiles, committedEnv, envIgnored: /^\s*\.env/m.test(gitignore),
+    agentFiles: agentFiles(all, read),
     docs: all.filter((p) => /\.(md|mdx)$/i.test(p) && p.split('/').length <= 2).slice(0, 20),
     docsFound: (() => {
       const out = []; const first = (re) => all.find((p) => re.test(p));
       if (readme) out.push({ kind: 'readme', path: readme, note: `${readmeText.split('\n').filter((l) => l.trim()).length} lines` });
       const folder = all.filter((p) => /^(docs?|documentation|wiki)\/.*\.(md|mdx|rst|txt)$/i.test(p)); if (folder.length) out.push({ kind: 'docs-folder', path: folder[0].split('/')[0] + '/', note: `${folder.length} pages` });
-      for (const [kind, re] of [['api-spec', /(^|\/)(openapi|swagger)[\w.-]*\.(ya?ml|json)$|\.postman_collection\.json$/i], ['architecture', /(^|\/)(architecture|design|adr)[\w-]*(\.md|\/)/i], ['contributing', /^(\.github\/)?contributing(\.md)?$/i], ['changelog', /^(changelog|history|releases)(\.md)?$/i], ['env-example', /(^|\/)\.env\.(example|sample|template)$/], ['license', /^licen[sc]e(\.md|\.txt)?$/i]]) { const p = first(re); if (p) out.push({ kind, path: p }); }
+      for (const [kind, re] of [['api-spec', /(^|\/)(openapi|swagger)[\w.-]*\.(ya?ml|json)$|\.postman_collection\.json$/i], ['architecture', /(^|\/)(architecture|design|adr)[\w-]*(\.md|\/)/i], ['contributing', /^(\.github\/)?contributing(\.md)?$/i], ['changelog', /^(changelog|history|releases)(\.md)?$/i], ['env-example', /(^|\/)\.env\.(example|sample|template)$/], ['license', /^licen[sc]e(\.md|\.txt)?$/i], ['agent-guide', /^(AGENTS|CLAUDE|GEMINI)\.md$|^\.cursorrules$|^\.github\/copilot-instructions\.md$/]]) { const p = first(re); if (p) out.push({ kind, path: p }); }
       return out;
     })(),
     signalCounts, signals, files,

@@ -85,7 +85,7 @@ A flow is a story with a subject. Each note is one sentence saying what happens 
 - Weak: "The API is called."
 - Strong: "GET /api/users/stripe creates a Stripe Checkout session with the user's id and email."
 
-Name the flow after what the user does: "Sign in with an email link", "Upgrade to Pro", "Ask the assistant a question". Three to seven steps. A node may appear twice.
+Name the flow after what the user does: "Sign in with an email link", "Upgrade to Pro", "Ask the assistant a question". Two to nine steps. A node may appear twice.
 
 `carries` is what arrives at a step, as a few names. Use the names the code uses (`email`, `ticketId`, `priceId`), not a description of them, so the map can follow one field from a form to a table. Name the personal fields first. Leave out what never matters to a reader, such as a request id.
 
@@ -93,6 +93,29 @@ Name the flow after what the user does: "Sign in with an email link", "Upgrade t
 - Strong: `["email", "name", "priceId"]`
 
 `at` is the line where the step happens: the handler's first line, the function that is called, the query that writes. Not the top of the file.
+
+## Agents
+
+`summary`: what the model is asked to do, and who or what starts it. "Answers questions about a team's notes. Started by the Ask box through POST /api/assistant."
+
+Each of the three answers has a `note` of one sentence that names the thing, so a reader can check it.
+
+| Weak | Strong |
+|---|---|
+| It processes user input | Reads the body of the support ticket, which a customer writes |
+| Has database access | search_notes returns every note of the team id the model passes |
+| Can perform actions | email_teammate sends mail to any address through Resend |
+
+Write `no` only when you looked and it cannot. Write `unknown` when the lines do not say.
+
+## Questions for the owners
+
+A question is something the code cannot answer and a person can: why, whether it is meant, what the plan is. One or two sentences, with the place.
+
+- Weak: "Is the API secure?"
+- Strong: "DELETE /api/notes/[id] has no sign-in check while the other note routes do. Is that on purpose?"
+
+Do not ask what you could find by reading. Do not answer a question yourself.
 
 ## Link labels
 

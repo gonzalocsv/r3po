@@ -24,9 +24,11 @@ There is one panel. Opening a part replaces what the panel shows and adds a way 
 | | Parts | What is it made of |
 | | Tours | What happens when a person does one thing: the parts it touches, the lines of code at each step, and what is carried there |
 | | Documentation | What docs the repo has, and the full set R3po wrote from the code |
-| | Start here | How do I run it and what do I read first |
+| | Start here | A first hour, in order: run it, follow one request, read a few files, know who to ask |
+| | Questions | What the code could not say, and what the owners answered. Shown only when there is a question |
 | Trace | Buttons and forms | What does each control set off |
 | | APIs | What are the ways in, who may call them, which buttons do, what each one takes, checks and reaches |
+| | Agents | Where a model is told what to do, what it is handed, and three questions about each. Shown only when the repo has an agent, a tool or a file kept for agents |
 | | Data | What is stored, what shapes travel, which fields are personal, and every place one field shows up |
 | | Secrets and settings | Which keys exist and which parts read them |
 | Review | Checks | The thirteen policy questions |
@@ -104,6 +106,22 @@ A place in the code, such as `lib/notes.ts:12`, is underlined when it is a link.
 A field name sits in a small grey chip. Magenta means a personal field. An ink chip with white text means a credential. A table, a shape, a form and a tour step all use the same chips.
 
 A check seen in a handler is an outlined chip with its line number. The checks that were not seen are named in one plain sentence under the chips, with no warning mark: a check that is not in the handler's own lines can still sit in middleware or in a wrapper. When none was seen, the heading says so.
+
+## Agents
+
+An agent is drawn as a row with a cyan mark, the colour of the AI lens. Opening it shows where it is defined, the lines that tell the model what to do, the tools it is handed as chips that open the tool, the agents it can start, and whether a limit on its steps was seen. Opening it also turns on the AI lens and highlights its part and the parts its tools live in.
+
+Three questions follow, always the same: does it read text it does not control, can it see private data, can it send things out or change things. Yes is an amber triangle, no a green dot, not known a grey ring. When all three are yes, the row's mark is a red square, so it shows before the row is opened, and one red sentence says what that allows. They are the only red on the sheet.
+
+A tool is a way in that a model calls. It is listed with the other ways in, with "Called by a model" where the others say who may call them, and it shows no checks: there is no caller to check.
+
+## What a second reader said
+
+A statement that cites lines can carry one more line under it, with the same marks as a level: green dot, "A second reader found this in the cited lines"; amber triangle, could not tell; red square, did not find it, with the reader's reason. When the writer of the statement was the only reader there was, the line starts "The writer, checking its own work," and the marks stay the same. A statement nobody checked carries nothing. A grey ring with "A file this cites has changed since the map was read" marks a statement that may be out of date.
+
+## What the map did not see
+
+The overview ends with a closed section of plain sentences: how many files the scanner read and which it did not, where the second check stands, and what a reading of code cannot see. It carries no mark and no colour. When the code has changed since the map was read, a section near the top of the overview says how many files differ and lists the parts they belong to, and the rail's footer says so too.
 
 ## Tours
 

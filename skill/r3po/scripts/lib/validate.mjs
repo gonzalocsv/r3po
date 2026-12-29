@@ -83,7 +83,7 @@ export function validate(p, { root = null } = {}) {
       if (r.guards != null) { if (typeof r.guards !== 'object' || Array.isArray(r.guards)) err(`${rw}.guards`, 'must be an object of check -> line, such as {"session": 14}'); else for (const [k, v] of Object.entries(r.guards)) { if (!guardIds.includes(k)) err(`${rw}.guards`, `"${k}" is not allowed. Use one of: ${guardIds.join(', ')}`); else lineIn(r.file, v, `${rw}.guards.${k}`); } }
       (r.triggers || []).forEach((t) => { if (t.node && !nodes.some((x) => x.id === t.node)) err(`${rw}.triggers`, `"${t.node}" is not a node id`); });
     });
-    const openRoutes = (n.routes || []).filter((r) => !['PAGE'].includes(r.method) && (!r.access || r.access === 'unknown')).length;
+    const openRoutes = (n.routes || []).filter((r) => !['PAGE', 'TOOL'].includes(r.method) && (!r.access || r.access === 'unknown')).length;
     if (openRoutes) warn(`${w}.routes`, `${openRoutes} route${openRoutes > 1 ? 's have' : ' has'} access "unknown". Set each with: access ${n.id} "<METHOD path>" <${S.access.filter((a) => a !== 'unknown').join('|')}>`);
     (n.tables || []).forEach((t, j) => { if (!isStr(t.name)) err(`${w}.tables[${j}].name`, 'is required'); if (!Array.isArray(t.fields)) err(`${w}.tables[${t.name || j}].fields`, 'must be an array of {name, type?, personal?}'); if (t.file && !exists(t.file)) err(`${w}.tables[${j}].file`, `"${t.file}" does not exist in the repo`); });
     (n.shapes || []).forEach((t, j) => { if (!isStr(t.name)) err(`${w}.shapes[${j}].name`, 'is required'); if (!Array.isArray(t.fields)) err(`${w}.shapes[${t.name || j}].fields`, 'must be an array of {name, type?, personal?, secret?}'); if (t.file && !exists(t.file)) err(`${w}.shapes[${j}].file`, `"${t.file}" does not exist in the repo`); else lineIn(t.file, t.line, `${w}.shapes[${t.name || j}].line`); });
@@ -170,6 +170,44 @@ export function validate(p, { root = null } = {}) {
     if (f.node && !ids.has(f.node)) err(`${w}.node`, `"${f.node}" is not a node id`);
     evidence(f.evidence, `${w}.evidence`);
   });
+
+  // agents: where a model is told what to do, and the three questions asked of each
+  const place = (x, w) => { if (x == null) return; if (!isStr(x.path)) return err(`${w}.path`, 'is required'); if (!exists(x.path)) err(`${w}.path`, `"${x.path}" does not exist in the repo`); else lineIn(x.path, x.line, `${w}.line`); };
+  const agentIds = new Set();
+  (Array.isArray(p.agents) ? p.agents : p.agents == null ? [] : (err('agents', 'must be an array'), [])).forEach((a, i) => {
+    const w = `agents[${a?.id || i}]`;
+    if (!isStr(a.id) || !/^[a-z0-9][a-z0-9-]*$/.test(a.id)) err(`${w}.id`, 'must be lowercase letters, digits and hyphens'); else if (agentIds.has(a.id)) err(`${w}.id`, 'is used twice. Ids must be unique.'); agentIds.add(a.id);
+    if (!isStr(a.name)) err(`${w}.name`, 'is required'); else if (a.name.length > 32) err(`${w}.name`, `is ${a.name.length} characters. Maximum is 32.`);
+    oneOf(a.kind, ['agent', 'call'], `${w}.kind`);
+    if (!isStr(a.summary)) err(`${w}.summary`, 'is required'); else if (!isTodo(a.summary) && a.summary.length > 360) err(`${w}.summary`, `is ${a.summary.length} characters. Maximum is 360.`);
+    if (a.node && !ids.has(a.node)) err(`${w}.node`, `"${a.node}" is not a node id`);
+    place({ path: a.file, line: a.line }, w); place(a.prompt, `${w}.prompt`); if (a.limit != null) lineIn(a.file, a.limit, `${w}.limit`);
+    for (const k of ['tools', 'handsOff']) if (a[k] != null && !(Array.isArray(a[k]) && a[k].every((x) => typeof x === 'string'))) err(`${w}.${k}`, 'must be an array of names');
+    for (const q of S.exposure) {
+      const v = a[q.id]; if (v == null) { err(`${w}.${q.id}`, `is missing. Every agent answers: ${q.question}`); continue; }
+      if (!isTodo(v.answer)) oneOf(v.answer, ['yes', 'no', 'unknown'], `${w}.${q.id}.answer`);
+      if (['yes', 'no'].includes(v.answer) && !isStr(v.note)) err(`${w}.${q.id}.note`, 'is required: one sentence naming what, so a reader can check it');
+      if (isStr(v.note) && !isTodo(v.note) && v.note.length > 200) err(`${w}.${q.id}.note`, `is ${v.note.length} characters. Maximum is 200.`);
+      place(v.at, `${w}.${q.id}.at`);
+    }
+  });
+  (p.agentFiles || []).forEach((f, i) => { oneOf(f.kind, S.agentFileKinds.map((k) => k.id), `agentFiles[${i}].kind`); if (!isStr(f.name)) err(`agentFiles[${i}].name`, 'is required'); if (!exists(f.path)) err(`agentFiles[${i}].path`, `"${f.path}" does not exist in the repo`); });
+
+  // questions for the owners: what the code cannot answer. An answer is optional: an open question is shown as open.
+  (Array.isArray(p.questions) ? p.questions : p.questions == null ? [] : (err('questions', 'must be an array'), [])).forEach((q, i) => {
+    const w = `questions[${i}]`;
+    if (!isStr(q?.ask)) return err(`${w}.ask`, 'is required: the question, in one or two sentences');
+    if (q.ask.length > 300) err(`${w}.ask`, `is ${q.ask.length} characters. Maximum is 300.`);
+    if (q.about && !ids.has(q.about)) err(`${w}.about`, `"${q.about}" is not a node id`);
+    place(q.at, `${w}.at`);
+    for (const k of ['answer', 'by', 'on']) if (q[k] != null && typeof q[k] !== 'string') err(`${w}.${k}`, 'must be text');
+    if (isStr(q.answer) && q.answer.length > 600) err(`${w}.answer`, `is ${q.answer.length} characters. Maximum is 600.`);
+  });
+
+  // who to ask, what was not read, and what a second reader said: written by the tool, checked for shape
+  for (const n of nodes) { if (n.people != null && !(Array.isArray(n.people) && n.people.every((x) => isStr(x?.name)))) err(`nodes[${n.id}].people`, 'must be an array of {name, commits?, last?}'); if (n.owners != null && !(Array.isArray(n.owners) && n.owners.every(isStr))) err(`nodes[${n.id}].owners`, 'must be an array of names'); }
+  if (p.coverage != null && (typeof p.coverage !== 'object' || !Number.isInteger(p.coverage.found) || !Number.isInteger(p.coverage.read))) err('coverage', 'must hold the numbers "found" and "read". It is written by `draft`.');
+  if (p.review != null) { if (typeof p.review.verdicts !== 'object' || !p.review.verdicts) err('review.verdicts', 'must be an object. It is written by `collect`.'); else for (const [id, v] of Object.entries(p.review.verdicts)) { oneOf(v?.verdict, S.verdicts, `review.verdicts.${id}.verdict`); if (v?.self != null && v.self !== true) err(`review.verdicts.${id}.self`, 'must be true, or left out'); } }
 
   const todos = collectTodos(p);
   if ((sc.points || []).length < 2) todos.push({ path: 'scale.points', text: `Add at least 2 scale points (there ${(sc.points || []).length === 1 ? 'is 1' : 'are ' + (sc.points || []).length}). See references/scaling.md.` });

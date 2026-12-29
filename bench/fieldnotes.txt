@@ -1,0 +1,393 @@
+Fieldnotes: a small made-up app, kept as one text file so that this repo holds no second project.
+`node bench/bench.mjs setup <dir>` writes it out as a git repo. A line that starts with "=== " opens a file.
+What is planted in it, and how a map is scored against that, is in bench/bench.mjs.
+=== .env.example
+DATABASE_URL=
+NEXTAUTH_SECRET=
+GITHUB_ID=
+GITHUB_SECRET=
+OPENAI_API_KEY=
+STRIPE_API_KEY=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_PRO_PRICE_ID=
+RESEND_API_KEY=
+=== .github/CODEOWNERS
+* @fieldnotes/core
+/features/billing/ @fieldnotes/payments
+/app/api/webhooks/ @fieldnotes/payments
+/features/assistant/ @fieldnotes/ai
+/features/summary/ @fieldnotes/ai
+=== .gitignore
+.env
+node_modules/
+.next/
+.r3po/
+=== .mcp.json
+{
+  "mcpServers": {
+    "fieldnotes-db": { "command": "node", "args": ["tools/db-mcp.mjs"] }
+  }
+}
+=== AGENTS.md
+# Working on Fieldnotes
+
+- Run `npm run build` before you finish.
+- Change `prisma/schema.prisma` only together with `npm run db:push`.
+- Billing code lives in `features/billing`. Ask before you touch it.
+=== README.md
+# Fieldnotes
+
+Shared notes for small teams. Write a note, get a two-line summary from a model, ask an assistant about the team's notes, and upgrade the team to Pro to lift the note limit.
+
+Made up for the R3po benchmark and demo. It is not a real product.
+=== app/api/assistant/route.ts
+import { getCurrentUser } from "@/features/auth/session"
+import { askAssistant } from "@/features/assistant/agent"
+
+export async function POST(req: Request) {
+  const user = await getCurrentUser()
+  if (!user) return new Response(null, { status: 401 })
+  const { question } = await req.json()
+  return Response.json({ answer: await askAssistant(user.teamId, question) })
+}
+=== app/api/auth/[...nextauth]/route.ts
+import NextAuth from "next-auth"
+import { authOptions } from "@/features/auth/options"
+
+const handler = NextAuth(authOptions)
+export { handler as GET, handler as POST }
+=== app/api/billing/checkout/route.ts
+import { getCurrentUser } from "@/features/auth/session"
+import { createCheckout } from "@/features/billing/stripe"
+
+export async function POST() {
+  const user = await getCurrentUser()
+  if (!user) return new Response(null, { status: 401 })
+  const checkout = await createCheckout(user)
+  return Response.json({ url: checkout.url })
+}
+=== app/api/notes/[id]/route.ts
+import { deleteNote } from "@/features/notes/store"
+
+export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+  await deleteNote(params.id)
+  return new Response(null, { status: 204 })
+}
+=== app/api/notes/route.ts
+import { getCurrentUser } from "@/features/auth/session"
+import { noteCreateSchema } from "@/features/notes/schema"
+import { countNotes, listNotes, overFreeLimit, saveNote } from "@/features/notes/store"
+import { summarizeNote } from "@/features/summary/summarize"
+import { db } from "@/lib/db"
+
+export async function GET() {
+  const user = await getCurrentUser()
+  if (!user) return new Response(null, { status: 401 })
+  return Response.json(await listNotes(user.teamId))
+}
+
+export async function POST(req: Request) {
+  const user = await getCurrentUser()
+  if (!user) return new Response(null, { status: 401 })
+
+  const input = noteCreateSchema.parse(await req.json())
+  const team = await db.team.findUnique({ where: { id: user.teamId } })
+  if (overFreeLimit(team?.plan ?? "free", await countNotes(user.teamId))) {
+    return Response.json({ error: "Free teams can keep 20 notes." }, { status: 402 })
+  }
+
+  const summary = await summarizeNote(input.title, input.body)
+  const note = await saveNote(input, user, summary)
+  return Response.json(note, { status: 201 })
+}
+=== app/api/webhooks/stripe/route.ts
+import { headers } from "next/headers"
+import { markTeamPro, stripe } from "@/features/billing/stripe"
+
+export async function POST(req: Request) {
+  const signature = headers().get("Stripe-Signature") as string
+  const event = stripe.webhooks.constructEvent(await req.text(), signature, process.env.STRIPE_WEBHOOK_SECRET!)
+
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object as { client_reference_id: string; customer: string }
+    await markTeamPro(session.client_reference_id, session.customer)
+  }
+  return new Response(null, { status: 200 })
+}
+=== app/login/page.tsx
+"use client"
+import { signIn } from "next-auth/react"
+
+export default function LoginPage() {
+  return <button onClick={() => signIn("github")}>Sign in with GitHub</button>
+}
+=== app/page.tsx
+import { AskBox } from "@/components/ask-box"
+import { NoteForm } from "@/components/note-form"
+import { UpgradeButton } from "@/components/upgrade-button"
+
+export default function Page() {
+  return (
+    <main>
+      <h1>Fieldnotes</h1>
+      <NoteForm />
+      <AskBox />
+      <UpgradeButton />
+    </main>
+  )
+}
+=== components/ask-box.tsx
+"use client"
+import { useState } from "react"
+
+export function AskBox() {
+  const [answer, setAnswer] = useState("")
+
+  async function ask(formData: FormData) {
+    const res = await fetch("/api/assistant", { method: "POST", body: JSON.stringify({ question: formData.get("question") }) })
+    setAnswer((await res.json()).answer)
+  }
+
+  return (
+    <form action={ask}>
+      <input name="question" placeholder="Ask about the team's notes" />
+      <button type="submit">Ask the assistant</button>
+      <p>{answer}</p>
+    </form>
+  )
+}
+=== components/note-form.tsx
+"use client"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { noteCreateSchema, type NoteCreate } from "@/features/notes/schema"
+
+export function NoteForm() {
+  const { register, handleSubmit } = useForm<NoteCreate>({ resolver: zodResolver(noteCreateSchema) })
+
+  async function onSubmit(data: NoteCreate) {
+    await fetch("/api/notes", { method: "POST", body: JSON.stringify(data) })
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input {...register("title")} placeholder="Title" />
+      <textarea {...register("body")} placeholder="Write the note" />
+      <input {...register("shareWithEmail")} placeholder="Share with (email)" />
+      <button type="submit">Save note</button>
+    </form>
+  )
+}
+=== components/upgrade-button.tsx
+"use client"
+
+export function UpgradeButton() {
+  async function upgrade() {
+    const res = await fetch("/api/billing/checkout", { method: "POST" })
+    window.location.href = (await res.json()).url
+  }
+  return <button onClick={upgrade}>Upgrade to Pro</button>
+}
+=== features/assistant/agent.ts
+import { Agent, run, tool } from "@openai/agents"
+import { z } from "zod"
+import { db } from "@/lib/db"
+import { sendEmail } from "@/features/assistant/mail"
+
+// The team id comes from the model's own arguments.
+const searchNotes = tool({
+  name: "search_notes",
+  description: "Find the notes of a team that contain a word.",
+  parameters: z.object({ teamId: z.string(), word: z.string() }),
+  execute: async ({ teamId, word }) => db.note.findMany({ where: { teamId, body: { contains: word } } }),
+})
+
+const fetchPage = tool({
+  name: "fetch_page",
+  description: "Read a web page that a note links to.",
+  parameters: z.object({ url: z.string().url() }),
+  execute: async ({ url }) => (await fetch(url)).text(),
+})
+
+const emailTeammate = tool({
+  name: "email_teammate",
+  description: "Send an email.",
+  parameters: z.object({ to: z.string().email(), subject: z.string(), text: z.string() }),
+  execute: async ({ to, subject, text }) => sendEmail(to, subject, text),
+})
+
+export const assistant = new Agent({
+  name: "Notes assistant",
+  instructions: "You answer questions about the team's notes. Read a linked page when it helps. You may email a teammate a summary.",
+  model: "gpt-4o-mini",
+  tools: [searchNotes, fetchPage, emailTeammate],
+})
+
+export async function askAssistant(teamId: string, question: string) {
+  const result = await run(assistant, `Team ${teamId}. ${question}`)
+  return result.finalOutput
+}
+=== features/assistant/mail.ts
+// Sends mail through the Resend HTTP API.
+export async function sendEmail(to: string, subject: string, text: string) {
+  return fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+    body: JSON.stringify({ from: "notes@fieldnotes.example", to, subject, text }),
+  })
+}
+=== features/auth/options.ts
+import GitHub from "next-auth/providers/github"
+import type { NextAuthOptions } from "next-auth"
+
+export const authOptions: NextAuthOptions = {
+  session: { strategy: "jwt" },
+  providers: [GitHub({ clientId: process.env.GITHUB_ID!, clientSecret: process.env.GITHUB_SECRET! })],
+}
+=== features/auth/session.ts
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/features/auth/options"
+import { db } from "@/lib/db"
+
+// The signed-in user, with the team they belong to. Null when there is no session.
+export async function getCurrentUser() {
+  const session = await getServerSession(authOptions)
+  if (!session?.user?.email) return null
+  return db.user.findUnique({ where: { email: session.user.email } })
+}
+=== features/billing/stripe.ts
+import Stripe from "stripe"
+import { db } from "@/lib/db"
+
+export const stripe = new Stripe(process.env.STRIPE_API_KEY!)
+
+export async function createCheckout(user: { email: string; teamId: string }) {
+  return stripe.checkout.sessions.create({
+    mode: "subscription",
+    customer_email: user.email,
+    client_reference_id: user.teamId,
+    line_items: [{ price: process.env.STRIPE_PRO_PRICE_ID!, quantity: 1 }],
+    success_url: "https://fieldnotes.example/billing?ok=1",
+    cancel_url: "https://fieldnotes.example/billing",
+  })
+}
+
+export async function markTeamPro(teamId: string, stripeCustomerId: string) {
+  return db.team.update({ where: { id: teamId }, data: { plan: "pro", stripeCustomerId } })
+}
+=== features/notes/schema.ts
+import * as z from "zod"
+
+// What the note form sends and what POST /api/notes accepts.
+export const noteCreateSchema = z.object({
+  title: z.string().min(1).max(120),
+  body: z.string().min(1).max(20000),
+  shareWithEmail: z.string().email().optional(),
+})
+
+export type NoteCreate = z.infer<typeof noteCreateSchema>
+=== features/notes/store.ts
+import { db } from "@/lib/db"
+import type { NoteCreate } from "@/features/notes/schema"
+
+const FREE_LIMIT = 20
+
+export async function listNotes(teamId: string) {
+  return db.note.findMany({ where: { teamId }, orderBy: { id: "desc" } })
+}
+
+export async function countNotes(teamId: string) {
+  return db.note.count({ where: { teamId } })
+}
+
+export function overFreeLimit(plan: string, count: number) {
+  return plan !== "pro" && count >= FREE_LIMIT
+}
+
+export async function saveNote(input: NoteCreate, author: { id: string; teamId: string }, summary: string) {
+  return db.note.create({
+    data: { title: input.title, body: input.body, summary, teamId: author.teamId, authorId: author.id },
+  })
+}
+
+export async function deleteNote(id: string) {
+  return db.note.delete({ where: { id } })
+}
+=== features/summary/summarize.ts
+import OpenAI from "openai"
+
+const openai = new OpenAI()
+const SYSTEM = "Summarise the note in two short lines. Plain words."
+
+// Sends the whole note body to the model and returns two lines.
+export async function summarizeNote(title: string, body: string) {
+  const res = await openai.chat.completions.create({
+    model: "gpt-4o-mini",
+    messages: [
+      { role: "system", content: SYSTEM },
+      { role: "user", content: `${title}\n\n${body}` },
+    ],
+  })
+  return res.choices[0]?.message?.content ?? ""
+}
+=== lib/db.ts
+import { PrismaClient } from "@prisma/client"
+
+export const db = new PrismaClient()
+=== package.json
+{
+  "name": "fieldnotes",
+  "private": true,
+  "scripts": { "dev": "next dev", "build": "next build", "db:push": "prisma db push" },
+  "dependencies": {
+    "next": "14.2.0",
+    "react": "18.3.0",
+    "react-hook-form": "7.51.0",
+    "@hookform/resolvers": "3.3.4",
+    "zod": "3.23.0",
+    "next-auth": "4.24.0",
+    "@prisma/client": "5.14.0",
+    "openai": "4.47.0",
+    "@openai/agents": "0.1.0",
+    "stripe": "15.8.0"
+  },
+  "devDependencies": { "prisma": "5.14.0", "typescript": "5.4.5" }
+}
+=== prisma/schema.prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Team {
+  id               String  @id @default(cuid())
+  name             String
+  plan             String  @default("free")
+  stripeCustomerId String?
+  users            User[]
+  notes            Note[]
+}
+
+model User {
+  id     String  @id @default(cuid())
+  email  String  @unique
+  name   String?
+  teamId String
+  team   Team    @relation(fields: [teamId], references: [id])
+  notes  Note[]
+}
+
+model Note {
+  id       String  @id @default(cuid())
+  title    String
+  body     String
+  summary  String?
+  teamId   String
+  authorId String
+  team     Team    @relation(fields: [teamId], references: [id])
+  author   User    @relation(fields: [authorId], references: [id])
+}

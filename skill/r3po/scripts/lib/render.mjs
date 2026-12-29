@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STANDARD, SIGNALS, LOCKFILES } from './catalog.mjs';
+import { STANDARD, SIGNALS, LOCKFILES, NO_CALLER } from './catalog.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS = path.join(here, '..', '..', 'assets');
@@ -12,10 +12,12 @@ export const THREE_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/t
 
 export const strip = (v) => Array.isArray(v) ? v.map(strip) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !k.startsWith('_')).map(([k, x]) => [k, strip(x)])) : v;
 
+// every secret-shaped string in a span is replaced, not only the first
+const REDACT = new RegExp(SIGNALS.secretLiteral.source, 'g');
 const PAD = 8;
 const WHOLE = 120;
 
-function hiddenReason(rel) {
+export function hiddenReason(rel) {
   const base = rel.split('/').pop();
   if (/(^|\/)\.env(\.|$)/.test(rel) && !/\.(example|sample|template|dist|defaults?)$/.test(base)) return 'This file can hold secret values, so it is not shown.';
   if (LOCKFILES.includes(base)) return 'A lockfile. The map records that it exists, not what is in it.';
@@ -46,6 +48,8 @@ function collectPlaces(p) {
   for (const f of p.flags || []) evid(f.evidence);
   for (const pt of p.scale?.points || []) evid(pt.evidence);
   for (const f of p.flows || []) for (const s of f.steps || []) if (s.at) add(s.at.path, s.at.line, false, STEP);
+  for (const a of p.agents || []) { add(a.file, a.line, false, STEP); if (a.prompt) add(a.prompt.path, a.prompt.line, false, CALLED); add(a.file, a.limit, false); for (const q of STANDARD.exposure) if (a[q.id]?.at) add(a[q.id].at.path, a[q.id].at.line, false, 6); }
+  for (const q of p.questions || []) if (q.at) add(q.at.path, q.at.line, false, CALLED);
   return places;
 }
 
@@ -80,15 +84,18 @@ export function buildSources(passport, root) {
       spans = merged.map(([a, b]) => ({ at: a, text: lines.slice(a - 1, b).join('\n') }));
     } else if (place.whole) spans = [{ at: 1, text: lines.slice(0, 60).join('\n') }];
     else continue;
-    for (const s of spans) s.text = s.text.replace(SIGNALS.secretLiteral, '[redacted]');
+    for (const s of spans) s.text = s.text.replace(REDACT, '[redacted]');
     out[rel] = { lines: lines.length, spans };
   }
   return out;
 }
 
-export function renderHtml(passport, { offline = false, docs = [], root = null } = {}) {
+/** `review` is where the second check stands and `stale` is what changed since the map was read. Both are worked out at render time, from the code as it is now. */
+export function renderHtml(passport, { offline = false, docs = [], root = null, review = null, stale = null } = {}) {
   const tpl = fs.readFileSync(path.join(ASSETS, 'viewer.html'), 'utf8');
-  const data = JSON.stringify({ passport: strip(passport), standard: STANDARD, docs, sources: buildSources(passport, root) }).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16));
+  // the map shows a verdict beside its statement, so only the verdict and the second reader's note travel
+  const rv = review && { ...review, items: Object.fromEntries(Object.entries(review.items || {}).map(([k, v]) => [k, { verdict: v.verdict, ...(v.note ? { note: v.note } : {}), ...(v.self ? { self: true } : {}) }])) };
+  const data = JSON.stringify({ passport: strip(passport), standard: STANDARD, docs, sources: buildSources(passport, root), review: rv, stale, notSeen: notSeen(passport, review) }).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16));
   const three = offline
     ? `<script>${fs.readFileSync(path.join(ASSETS, 'three.min.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`
     : `<script src="${THREE_CDN}"></script>`;
@@ -98,7 +105,7 @@ export function renderHtml(passport, { offline = false, docs = [], root = null }
 
 const LEVEL = { ok: 'Fine', attention: 'Worth a look', risk: 'Problem', unknown: 'Not known', na: 'Does not apply' };
 const ACCESS = { public: 'Open to anyone', 'signed-in': 'Signed-in users', role: 'Specific roles', key: 'Secret key or signature', unknown: 'Not checked' };
-const WAY = (x) => !['PAGE', 'CMD'].includes(x.method);
+const WAY = (x) => !NO_CALLER.includes(x.method);
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n+/g, ' ');
 // text that is safe inside a Mermaid label: no quotes, brackets or statement separators
 const mm = (s, max = 60) => { const t = String(s ?? '').replace(/["`]/g, "'").replace(/[#;<>{}|[\]]/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t; };
@@ -106,7 +113,32 @@ const code = (s) => '`' + s + '`';
 const at = (e) => code(e.path + (e.line ? ':' + e.line : ''));
 
 /** Every document R3po writes for a repo: [{ id, file, title, about, md }] */
-export function buildDocs(passport) {
+/** What the scanner found and did not read, as sentences. Empty when the passport does not say. */
+export function coverageLines(p) {
+  const c = p.coverage; if (!c) return [];
+  const n = (x, one, many) => `${x.toLocaleString('en-US')} ${x === 1 ? one : many}`; const not = c.notRead || {}; const out = [`The scanner read ${n(c.read, 'file', 'files')} of the ${c.found.toLocaleString('en-US')} it found, line by line.`];
+  const why = [not.other ? `${n(not.other, 'file', 'files')} of settings, data or images, or in a language it does not know` : '', not.generated ? `${n(not.generated, 'generated file', 'generated files')}, such as lockfiles, minified code and type declarations` : '', not.large ? `${n(not.large, 'file', 'files')} too large to read, or not text${(c.tooLarge || []).length ? ` (${c.tooLarge.join(', ')})` : ''}` : ''].filter(Boolean);
+  if (why.length) out.push(`Not read that way: ${why.join('; ')}.`);
+  if ((c.skipped || []).length) out.push(`Folders it did not open: ${c.skipped.slice(0, 12).join(', ')}${c.skipped.length > 12 ? `, and ${c.skipped.length - 12} more` : ''}.`);
+  if (c.capped) out.push('The scan stopped at its limit of files. The rest of the repo is not in this map.');
+  const loose = c.read - (p.nodes || []).reduce((a, x) => a + (x.fileCount || 0), 0);
+  if (loose > 0) out.push(`${n(loose, 'file that was read is', 'files that were read are')} in no part of the map, because a part was removed after the scan.`);
+  return out;
+}
+/** One sentence on where the second check stands. */
+export function reviewLine(rv) {
+  if (!rv || !rv.total) return 'No statement in this map cites a line, so there was nothing for a second reader to check.';
+  if (rv.total === rv.unchecked) return `No second check was run. ${rv.total} statements cite lines, and no second reader has compared them with those lines.`;
+  const done = rv.total - rv.unchecked, counts = `${rv.supported} supported, ${rv.unclear} unclear, ${rv.unsupported} not supported.`, rest = rv.unchecked ? ` ${rv.unchecked} changed after the check, or were not checked.` : '';
+  // a writer that checks its own statements is not a second reader, and the map says which it was
+  if (rv.self === done) return `The writer compared ${done} of the ${rv.total} statements that cite lines with those lines: ${counts} No second reader did.${rest}`;
+  return `A second reader compared ${done} of the ${rv.total} statements that cite lines with those lines: ${counts}${rv.self ? ` For ${rv.self} of them the reader was the writer.` : ''}${rest}`;
+}
+
+/** Everything a reader should know the map did not see: what was not read, whether a second reader checked it, and the limits of the method. */
+export const notSeen = (p, review) => [...coverageLines(p), reviewLine(review), ...STANDARD.limits];
+
+export function buildDocs(passport, { review = null, stale = null } = {}) {
   const p = strip(passport), r = p.repo, S = STANDARD;
   const N = Object.fromEntries(p.nodes.map((n) => [n.id, n])); const name = (id) => N[id]?.name || id;
   const foot = ['', '---', `Written by R3po ${p.r3po} from the code${r.commit ? ` at ${code(r.commit)}` : ''} on ${r.generatedAt}. Source of truth: \`.r3po/passport.json\`. 3D map: \`.r3po/map.html\`.`, ''];
@@ -115,6 +147,7 @@ export function buildDocs(passport) {
 
   // ---- overview
   { const L = [`# ${r.name}`, '', `> ${r.oneLiner}`, '', r.purpose, ''];
+    if (stale) L.push(`**The code has changed since this map was read.** ${stale.files} file${stale.files === 1 ? ' differs' : 's differ'} from commit ${code(stale.from)}. A part or a statement that rests on a changed file may be out of date.`, '');
     if ((r.highlights || []).length) { L.push('## In short', ''); for (const x of r.highlights) L.push(`- ${x}`); L.push(''); }
     L.push('| | |', '|---|---|', `| Who uses it | ${cell(r.audience)} |`, `| Stage | ${cell(r.status)} |`, `| Size | ${r.stats?.files ?? '?'} files, ${r.stats?.loc ?? '?'} lines of code |`, `| Languages | ${(r.stats?.languages || []).map((l) => `${l.name} ${Math.round(l.share * 100)}%`).join(', ')} |`);
     if (r.stats?.aiCommitShare != null) L.push(`| Commits naming an AI co-author | ${Math.round(r.stats.aiCommitShare * 100)}% of ${r.stats.commits} |`);
@@ -122,6 +155,12 @@ export function buildDocs(passport) {
     L.push('## Checks', '', '| Question | Result | Answer | Evidence |', '|---|---|---|---|');
     for (const d of S.policies) { const v = p.policies[d.id]; if (v) L.push(`| ${d.question} | ${LEVEL[v.level]} | ${cell(v.answer)} | ${(v.evidence || []).slice(0, 3).map(at).join(' ')} |`); }
     if ((p.flags || []).length) { L.push('', '## Flags', ''); for (const f of p.flags) L.push(`- **${f.title}**${f.node ? ` (${name(f.node)})` : ''}. ${f.detail || ''}`); }
+    const yes = (v) => ({ yes: 'Yes', no: 'No' }[v?.answer] || 'Not known');
+    if ((p.agents || []).length) { L.push('', '## Agents and model calls', '', 'Every place the code tells a model what to do. The last three columns are leads on what could go wrong when text from outside reaches it.', '', `| Name | What it is | Model | Where | Tools | ${S.exposure.map((q) => q.name).join(' | ')} |`, `|---|---|---|---|---|${S.exposure.map(() => '---').join('|')}|`); for (const a of p.agents) L.push(`| ${cell(a.name)} | ${cell(a.summary)} | ${a.model ? code(a.model) : ''} | ${at({ path: a.file, line: a.line })} | ${(a.tools || []).map(code).join(' ') || 'none seen'} | ${S.exposure.map((q) => yes(a[q.id])).join(' | ')} |`); }
+    const open = (p.questions || []).filter((q) => !q.answer), told = (p.questions || []).filter((q) => q.answer);
+    if (told.length) { L.push('', '## From the owners', '', 'What the code could not say, answered by the people who own it.', ''); for (const q of told) L.push(`- **${q.ask}** ${q.answer}${q.by || q.on ? ` _(${[q.by, q.on].filter(Boolean).join(', ')})_` : ''}`); }
+    if (open.length) { L.push('', '## Open questions', '', 'What the code could not say. Nobody has answered these yet.', ''); for (const q of open) L.push(`- ${q.ask}${q.about && N[q.about] ? ` (${name(q.about)})` : ''}${q.at ? ' ' + at(q.at) : ''}`); }
+    L.push('', '## What this map did not see', ''); for (const x of notSeen(p, review)) L.push(`- ${x}`);
     L.push('', '## Built with', ''); const cats = {}; for (const t of p.stack) (cats[t.category] ||= []).push(t.name + (t.version ? ` ${t.version}` : '')); for (const c of S.stackCategories) if (cats[c]) L.push(`- **${c}**: ${cats[c].join(', ')}`);
     add('overview', 'R3PO.md', 'Overview', 'What it is, the checks and where to read next', L); }
 
@@ -179,6 +218,9 @@ export function buildDocs(passport) {
     if ((o.run || []).length) { L.push('## Run it', '', '```sh'); for (const c of o.run) L.push(`${c.cmd}${c.note ? '   # ' + c.note : ''}`); L.push('```', ''); }
     if ((o.env || []).length) { L.push('## Secrets and settings', '', 'Names only. Values are never read or stored.', '', '| Name | What it is for | Secret | Required | Read by |', '|---|---|---|---|---|'); for (const e of o.env) L.push(`| ${code(e.name)} | ${cell(e.purpose)} | ${e.secret ? 'yes' : 'no'} | ${e.required === false ? 'no' : 'yes'} | ${(e.usedBy || []).map(name).join(', ')} |`); L.push(''); }
     if ((o.firstRead || []).length) { L.push('## Read these first', ''); for (const f of o.firstRead) L.push(`- ${code(f.path)}: ${f.why}`); L.push(''); }
+    const known = p.nodes.filter((n) => (n.people || []).length || (n.owners || []).length);
+    if (known.length) { L.push('## Who to ask', '', 'The people who changed each part most in the last year, from the commit history, and the owners a CODEOWNERS file names.', '', '| Part | Changed it most | Named as owner |', '|---|---|---|'); for (const n of known) L.push(`| ${cell(n.name)} | ${(n.people || []).map((x) => cell(x.name)).join(', ')} | ${(n.owners || []).map(code).join(' ')} |`); L.push(''); }
+    if ((p.agentFiles || []).length) { L.push('## Set up for agents', ''); for (const k of S.agentFileKinds) { const fs = p.agentFiles.filter((f) => f.kind === k.id); if (fs.length) L.push(`- **${k.name}**: ${fs.map((f) => `${cell(f.name)} (${code(f.path)})`).join(', ')}`); } L.push(''); }
     if ((o.gotchas || []).length) { L.push('## Things that will surprise you', ''); for (const g of o.gotchas) L.push(`- ${g}`); L.push(''); }
     if ((o.glossary || []).length) { L.push('## Words used here', ''); for (const g of o.glossary) L.push(`- **${g.term}**: ${g.meaning}`); L.push(''); }
     add('setup', 'docs/SETUP.md', 'Setup guide', 'How to run it, its settings, and what to read first', L); }

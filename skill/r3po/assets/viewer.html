@@ -139,6 +139,7 @@ button.step:hover { border-color: var(--ink); } .chain .step.mono { font: 12.5px
 .mark.ok { border-radius: 50%; } .mark.attention { clip-path: polygon(50% 0, 100% 100%, 0 100%); } .mark.risk { border-radius: 2px; }
 .mark.unknown { border-radius: 50%; background: none; border: 2px solid var(--c); } .mark.na { height: 2px; margin: 5px 0; }
 .status { font-size: 13px; font-weight: 600; color: var(--c); white-space: nowrap; }
+.second { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--ink-2); } .second > span { display: grid; grid-template-columns: 11px minmax(0, 1fr); gap: 8px; align-items: baseline; }
 .facts { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px 16px; font-size: 14.5px; }
 .facts dt { color: var(--ink-3); } .facts dd { color: var(--ink); }
 .meter { display: flex; height: 10px; gap: 2px; border-radius: 3px; overflow: hidden; }
@@ -226,7 +227,7 @@ select.pick { width: 100%; padding: 9px 12px; border: 1px solid var(--rule-2); b
 <script>
 (() => {
 'use strict';
-const { passport: P, standard: S, docs: DOCS = [], sources: SOURCES = {} } = JSON.parse(document.getElementById('r3po-data').textContent);
+const { passport: P, standard: S, docs: DOCS = [], sources: SOURCES = {}, review: RV = null, stale: STALE = null, notSeen: NOT_SEEN = [] } = JSON.parse(document.getElementById('r3po-data').textContent);
 const $ = (id) => document.getElementById(id);
 // Every string from the passport is added as a text node, never as markup.
 function h(tag, props, ...kids) {
@@ -333,6 +334,15 @@ function sourceBlock(path, focusLine, lead = 8, max = 17, marks) {
   return h('div', { class: 'src' }, blocks);
 }
 const evidence = (items) => list((items || []).map((e) => h('div', { class: 'ev' }, h('div', { class: 'row' }, h('span', { class: 'lead-in' }), at(e.path, e.line), h('span', {}), e.note && h('span', { class: 'sub' }, e.note)), sourceBlock(e.path, e.line))));
+// What a second reader said about a statement, and whether a file under it has changed since. A statement nobody checked shows nothing.
+const SECOND = { supported: ['ok', 'found this in the cited lines.'], unclear: ['attention', 'could not tell from the cited lines.'], unsupported: ['risk', 'did not find this in the cited lines.'] };
+const second = (where) => { const v = RV?.items?.[where], moved = STALE?.statements?.includes(where); if (!v && !moved) return null; return h('div', { class: 'second' }, v && SECOND[v.verdict] ? h('span', {}, mark(SECOND[v.verdict][0]), h('span', {}, v.self ? 'The writer, checking its own work, ' : 'A second reader ', SECOND[v.verdict][1], v.note && v.verdict !== 'supported' ? ' ' + v.note : '')) : null, moved ? h('span', {}, mark('unknown'), h('span', {}, 'A file this cites has changed since the map was read.')) : null); };
+const AI = '#0a9bb8';
+const agents = P.agents || [], questions = P.questions || [], openQs = questions.filter((q) => !q.answer);
+const YES = { yes: ['Yes', TONE.attention, 'attention'], no: ['No', TONE.ok, 'ok'], unknown: ['Not known', TONE.unknown, 'unknown'] };
+const askOf = (n) => [...(n.people || []).map((x) => x.name), ...(n.owners || [])];
+const lastOf = (n) => (n.people || []).map((x) => x.last || '').sort().pop() || '';
+const questionRow = (q, inPart) => { const n = q.about && N[q.about]; return h('details', { class: 'x' }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }, mark(q.answer ? 'ok' : 'unknown')), h('b', {}, q.ask), h('span', { class: 'meta' }, ''), h('span', { class: 'sub' }, n && !inPart ? [h('span', { class: 'meta', style: 'font-variant-numeric:normal' }, n.name), ' · '] : null, q.answer || 'No answer yet.')), h('div', { class: 'more' }, q.answer && (q.by || q.on) ? h('div', {}, 'Answered', q.by ? ' by ' + q.by : '', q.on ? ' on ' + q.on : '') : null, q.at ? h('div', {}, 'About ', at(q.at.path, q.at.line)) : null, q.at?.line ? sourceBlock(q.at.path, q.at.line, 2, 14) : null, n && !inPart ? h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => openPart(n.id) }, 'Open ' + n.name)) : null)); };
 function peek(id) { ui.hover = id; }
 
 function actionRow(a, showPart) {
@@ -344,15 +354,17 @@ function actionRow(a, showPart) {
   return d;
 }
 function routeRow(r, showPart) {
-  const callers = callersOf(r); const [word, tone] = ACCESS[r.access || 'unknown']; const shape = r.takes && SHAPE[r.takes];
+  const tool = r.method === 'TOOL', handed = tool ? agents.filter((a) => (a.tools || []).includes(r.path)) : [];
+  const callers = callersOf(r); const [word, tone] = tool ? ['Called by a model', TONE.unknown] : ACCESS[r.access || 'unknown']; const shape = r.takes && SHAPE[r.takes];
   const next = (r.triggers || []).filter((t) => t.type === 'function' || N[t.node]);
-  const G = r.line && r.method !== 'CMD' ? (S.guards || []) : [], seen = G.filter((g) => r.guards?.[g.id]), unseen = G.filter((g) => !r.guards?.[g.id]);
+  const G = r.line && !['CMD', 'TOOL'].includes(r.method) ? (S.guards || []) : [], seen = G.filter((g) => r.guards?.[g.id]), unseen = G.filter((g) => !r.guards?.[g.id]);
   const d = h('details', { class: 'x' }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }, h('span', { class: 'verb' }, r.method)), h('code', { style: 'font-weight:500;color:var(--ink)' }, r.path), h('span', { class: 'status', style: `--c:${tone}` }, word), (r.note || showPart) && h('span', { class: 'sub' }, r.note || '')),
-    h('div', { class: 'more' }, r.file && h('div', {}, 'Defined in ', at(r.file, r.line)),
+    h('div', { class: 'more' }, r.file && h('div', {}, 'Defined in ', at(r.file, r.line)), second(`nodes.${r.part}.routes[${r.method} ${r.path}]`),
       r.takes && h('div', { class: 'carry' }, h('small', {}, 'Takes'), h('code', {}, r.takes), shape && chips(shape.fields.map((f) => f.name))),
       G.length ? [h('div', {}, seen.length ? 'Checks seen in this handler' : 'No check was seen in this handler'), seen.length ? h('div', { class: 'seen' }, seen.map((g) => h('span', { title: g.question }, g.name, h('small', {}, 'line ' + r.guards[g.id])))) : null, h('div', { class: 'small' }, unseen.length ? `Not seen in these lines: ${unseen.map((g) => g.name.toLowerCase()).join(', ')}. A check can also sit in middleware or in a wrapper.` : 'Every check the map looks for was seen here.')] : null,
       next.length ? [h('div', {}, 'Then it reaches'), h('div', { class: 'chain' }, next.map((t, k) => [k ? h('i', {}, '→') : null, t.type === 'function' ? h('span', { class: 'step mono' }, t.target + '()') : null, N[t.node] && t.type !== 'function' ? stepBtn(N[t.node]) : N[t.node] && t.node !== r.part ? [h('i', {}, 'in'), stepBtn(N[t.node])] : null]))] : null,
-      callers.length ? [h('div', {}, 'Set off by'), h('div', { class: 'chain' }, callers.map((a) => h('button', { type: 'button', class: 'step', onclick: () => openPart(a.part) }, `“${a.label}” in ${N[a.part].name}`)))] : h('div', {}, 'No button or form in this repo was found calling it.'),
+      tool ? (handed.length ? [h('div', {}, 'Handed to'), h('div', { class: 'chain' }, handed.map((a) => h('button', { type: 'button', class: 'step', onclick: () => go('agents', a.id) }, a.name)))] : h('div', {}, 'No agent in this repo was seen being handed it.'))
+        : callers.length ? [h('div', {}, 'Set off by'), h('div', { class: 'chain' }, callers.map((a) => h('button', { type: 'button', class: 'step', onclick: () => openPart(a.part) }, `“${a.label}” in ${N[a.part].name}`)))] : h('div', {}, 'No button or form in this repo was found calling it.'),
       r.file && r.line ? sourceBlock(r.file, r.line, 2, 22, new Set(Object.values(r.guards || {}))) : null,
       showPart && h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => openPart(r.part) }, 'Open ' + N[r.part].name))));
   d.addEventListener('toggle', () => { if (d.open) { ui.trace = [...new Set([r.part, ...callers.map((a) => a.part), ...next.map((t) => t.node).filter((x) => N[x])])]; scene3d.apply?.(); } });
@@ -384,7 +396,7 @@ function fieldTrail() {
   sel.addEventListener('change', () => show(sel.value));
   return sec('Follow a field', plural(names.size, 'name'), [h('p', { class: 'small' }, 'Pick a field to see every place the map knows it by that name: where it is typed, checked, carried and kept. A field that is renamed on the way is not followed.'), sel, out]);
 }
-const flagRow = (f) => { const row = h(f.node && N[f.node] ? 'button' : 'div', { type: f.node ? 'button' : null, class: 'row', onclick: () => f.node && N[f.node] && openPart(f.node) }, h('span', { class: 'lead-in' }, mark(f.severity === 'info' ? 'unknown' : f.severity)), h('b', {}, f.title), h('span', { class: 'meta' }, f.node && N[f.node] ? N[f.node].name : ''), h('span', { class: 'sub' }, f.detail)); const ev = (f.evidence || []).filter((e) => e.path); return ev.length ? h('div', {}, row, ...ev.map((e) => sourceBlock(e.path, e.line))) : row; };
+const flagRow = (f) => { const row = h(f.node && N[f.node] ? 'button' : 'div', { type: f.node ? 'button' : null, class: 'row', onclick: () => f.node && N[f.node] && openPart(f.node) }, h('span', { class: 'lead-in' }, mark(f.severity === 'info' ? 'unknown' : f.severity)), h('b', {}, f.title), h('span', { class: 'meta' }, f.node && N[f.node] ? N[f.node].name : ''), h('span', { class: 'sub' }, f.detail)); const ev = (f.evidence || []).filter((e) => e.path), said = second('flags.' + (P.flags || []).indexOf(f)); return ev.length || said ? h('div', {}, row, said, ...ev.map((e) => sourceBlock(e.path, e.line))) : row; };
 
 // ---- a small reader for the documents R3po writes (its own Markdown subset, always inserted as text)
 function inline(t) { return t.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map((x) => x[0] === '`' ? h('code', {}, x.slice(1, -1)) : x.startsWith('**') ? h('b', { style: 'color:var(--ink);font-weight:600' }, x.slice(2, -2)) : x[0] === '[' && x.endsWith(')') ? (() => { const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(x); const d = DOCS.find((y) => m[2].endsWith(y.file.split('/').pop())); return d ? h('a', { href: '#', onclick: (e) => { e.preventDefault(); openDoc(d.id); } }, m[1]) : /^https:\/\//.test(m[2]) ? h('a', { href: m[2] }, m[1]) : m[1]; })() : x.replace(/(^|\s)_([^_]+)_(?=\s|$|[.,])/g, '$1$2')); }
@@ -412,14 +424,17 @@ const VIEWS = {
     const cats = {}; for (const t of P.stack) (cats[t.category] ||= []).push(t.name + (t.version ? ' ' + t.version : ''));
     const doc = P.documentation || { found: [], missing: [] };
     return [h('div', {}, h('h2', {}, r.name)), h('p', { class: 'lead' }, r.purpose),
+      STALE ? sec('The code has changed since', plural(STALE.files, 'file'), [h('p', { class: 'note' }, `${plural(STALE.files, 'file')} ${STALE.files === 1 ? 'differs' : 'differ'} from commit ${STALE.from}, which this map was read from${STALE.head && STALE.head !== STALE.from ? `. The code is now at ${STALE.head}` : ''}. A statement that cites a changed file says so.`), Object.keys(STALE.parts || {}).some((id) => N[id]) ? h('div', { class: 'chain' }, Object.keys(STALE.parts).filter((id) => N[id]).map((id) => stepBtn(N[id]))) : null, (STALE.unplaced || []).length ? h('p', { class: 'small' }, `New code that is in no part of the map: ${STALE.unplaced.slice(0, 6).join(', ')}${STALE.unplaced.length > 6 ? ', and more' : ''}.`) : null]) : null,
       (r.highlights || []).length ? h('ul', { class: 'bul' }, r.highlights.map((x) => h('li', {}, x))) : null,
       h('dl', { class: 'facts' }, h('dt', {}, 'Who uses it'), h('dd', {}, r.audience), h('dt', {}, 'Stage'), h('dd', {}, { prototype: 'Prototype', internal: 'Internal tool', production: 'In production', unknown: 'Not stated' }[r.status]),
         h('dt', {}, 'Size'), h('dd', {}, `${plural(st.files, 'file')}, ${num(st.loc)} lines of code`), st.commits != null && [h('dt', {}, 'History'), h('dd', {}, `${plural(st.commits, 'commit')} by ${plural(st.contributors, 'person', 'people')}`)], st.aiCommitShare != null && [h('dt', {}, 'Written with AI'), h('dd', {}, `${Math.round(st.aiCommitShare * 100)}% of commits name an AI co-author`)],
         r.url && /^https:\/\//.test(r.url) && [h('dt', {}, 'Source'), h('dd', {}, h('a', { href: r.url, style: 'color:inherit' }, r.url.replace(/^https:\/\//, '')))]),
+      openQs.length ? sec('Questions for the owners', `${openQs.length} open`, [h('p', { class: 'note' }, 'What the code could not say. Someone who owns it can.'), list(openQs.slice(0, 3).map((q) => h('button', { type: 'button', class: 'row', onclick: () => go('questions') }, h('span', { class: 'lead-in' }, mark('unknown')), h('b', {}, q.ask), h('span', { class: 'meta' }, ''), q.about && N[q.about] ? h('span', { class: 'sub' }, N[q.about].name) : null))), openQs.length > 3 ? h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => go('questions') }, 'See all of them')) : null]) : null,
       sec('Checks', `${S.policies.length} questions`, [h('div', { class: 'meter' }, order.filter((l) => counts[l]).map((l) => h('i', { style: `flex:${counts[l]};--c:${TONE[l]}` }))), h('div', { class: 'legendline' }, order.filter((l) => counts[l]).map((l) => h('span', {}, mark(l), `${counts[l]} ${LEVEL[l].toLowerCase()}`))), h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => go('checks') }, 'Read the checks'))]),
       sec('Documentation', null, [h('p', { class: 'note' }, P.policies.docs?.answer), h('dl', { class: 'facts' }, h('dt', {}, 'In the repo'), h('dd', {}, doc.found.length ? doc.found.map((d) => DOCKIND[d.kind] || d.kind).join(', ') : 'Nothing'), doc.missing.length ? [h('dt', {}, 'Not found'), h('dd', {}, doc.missing.map((k) => DOCKIND[k] || k).join(', '))] : null, h('dt', {}, 'Written by R3po'), h('dd', {}, DOCS.map((d) => d.title).join(', '))), h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => go('docs') }, 'Open the documentation'))]),
       P.scale ? sec('How it could scale', plural((P.scale.points || []).length, 'point'), [h('p', { class: 'note' }, P.scale.summary), h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => go('scale') }, 'See what would need to change'))]) : null,
       sec('The model, top to bottom', null, list(LAYERS.map((l) => { const c = nodes.filter((n) => n.layer === l.id).length; return h('button', { type: 'button', class: 'row', onclick: () => go('parts', l.id) }, h('span', { class: 'lead-in' }, sw(LCOL[l.id])), h('b', {}, l.name), h('span', { class: 'meta' }, c ? plural(c, 'part') : 'empty'), h('span', { class: 'sub' }, l.description)); }))),
+      NOT_SEEN.length ? sec('What this map did not see', null, [h('p', { class: 'small' }, 'A map is a reading of the code. These are its edges.'), h('ul', { class: 'bul' }, NOT_SEEN.map((x) => h('li', {}, x)))], false) : null,
       sec('Built with', plural(P.stack.length, 'thing'), h('dl', { class: 'facts' }, S.stackCategories.filter((c) => cats[c]).map((c) => [h('dt', {}, c.charAt(0).toUpperCase() + c.slice(1)), h('dd', {}, cats[c].join(', '))])), false)];
   } },
   parts: { name: 'Parts', group: 'Understand', count: () => nodes.length, render(arg) {
@@ -429,7 +444,7 @@ const VIEWS = {
   tours: { name: 'Tours', group: 'Understand', count: () => (P.flows || []).length, render() {
     const t = ui.tour;
     if (t) { const f = t.flow, s = f.steps[t.i];
-      const detail = h('div', { class: 'stepx' }, (s.carries || []).length ? h('div', { class: 'carry' }, h('small', {}, 'Carries'), chips(s.carries)) : null, s.at ? h('div', {}, at(s.at.path, s.at.line)) : null, s.at?.line ? sourceBlock(s.at.path, s.at.line, 2, 16) : null, h('div', { class: 'chain' }, h('button', { type: 'button', class: 'step', onclick: (e) => { e.stopPropagation(); openPart(s.node, s.at?.path); } }, 'Open ' + N[s.node].name)));
+      const detail = h('div', { class: 'stepx' }, (s.carries || []).length ? h('div', { class: 'carry' }, h('small', {}, 'Carries'), chips(s.carries)) : null, s.at ? h('div', {}, at(s.at.path, s.at.line)) : null, s.at?.line ? sourceBlock(s.at.path, s.at.line, 2, 16) : null, second(`flows.${f.id}.steps.${t.i}`), h('div', { class: 'chain' }, h('button', { type: 'button', class: 'step', onclick: (e) => { e.stopPropagation(); openPart(s.node, s.at?.path); } }, 'Open ' + N[s.node].name)));
       return [h('div', {}, h('div', { class: 'kicker' }, `Tour · step ${t.i + 1} of ${f.steps.length}`), h('h2', {}, f.name)), f.summary && h('p', { class: 'note' }, f.summary),
         h('div', { class: 'acts pin' }, h('button', { type: 'button', class: 'btn', disabled: t.i === 0, onclick: () => tourTo(t.i - 1) }, 'Back'), h('button', { type: 'button', class: 'btn solid', disabled: t.i === f.steps.length - 1, onclick: () => tourTo(t.i + 1) }, 'Next step'), h('button', { type: 'button', class: 'btn', onclick: () => { ui.tour = null; scene3d.thread?.(); scene3d.fit?.(); render(); } }, 'End tour')),
         h('ol', { class: 'steps' }, f.steps.map((x, i) => h('li', { class: i === t.i ? 'on' : '', onclick: () => { if (ui.tour && i !== ui.tour.i) tourTo(i); } }, h('b', {}, N[x.node].name), h('p', {}, x.note), i === t.i ? detail : null)))]; }
@@ -447,16 +462,25 @@ const VIEWS = {
   scale: { name: 'Scaling', group: 'Review', count: () => (P.scale?.points || []).length || null, render() {
     const sc = P.scale || { points: [] };
     return [h('div', {}, h('h2', {}, 'How it could scale'), h('p', { class: 'lead', style: 'margin-top:12px' }, sc.summary), h('p', { class: 'small', style: 'margin-top:8px' }, 'What the code does today and what would have to change. Read from the code, not measured under load.')),
-      (S.scaleAreas || []).map((a) => { const pts = sc.points.filter((x) => x.area === a.id); return pts.length ? sec(a.name, pts.length, list(pts.map((x) => h('div', { class: 'pt', onmouseenter: () => peek(x.node), onmouseleave: () => peek(null) }, h('b', {}, x.title), h('dl', {}, h('dt', {}, 'Now'), h('dd', {}, x.now), h('dt', {}, 'Next'), h('dd', {}, x.next)), h('div', { class: 'chain' }, x.node && N[x.node] ? stepBtn(N[x.node]) : null, (x.evidence || []).map((e) => at(e.path, e.line))))))) : null; })];
+      (S.scaleAreas || []).map((a) => { const pts = sc.points.filter((x) => x.area === a.id); return pts.length ? sec(a.name, pts.length, list(pts.map((x) => h('div', { class: 'pt', onmouseenter: () => peek(x.node), onmouseleave: () => peek(null) }, h('b', {}, x.title), h('dl', {}, h('dt', {}, 'Now'), h('dd', {}, x.now), h('dt', {}, 'Next'), h('dd', {}, x.next)), h('div', { class: 'chain' }, x.node && N[x.node] ? stepBtn(N[x.node]) : null, (x.evidence || []).map((e) => at(e.path, e.line))), second('scale.points.' + sc.points.indexOf(x)))))) : null; })];
   } },
   start: { name: 'Start here', group: 'Understand', render() {
-    const o = P.onboarding || {};
-    return [h('div', {}, h('h2', {}, 'Start here')),
-      (o.prerequisites || []).length ? sec('You will need', null, h('ul', { class: 'bul' }, o.prerequisites.map((x) => h('li', {}, x)))) : null,
-      (o.run || []).length ? sec('Run it', null, h('pre', { class: 'cmd' }, o.run.map((c) => [c.cmd, c.note ? h('i', {}, '   # ' + c.note) : '', '\n']))) : null,
-      (o.firstRead || []).length ? sec('Read these first', o.firstRead.length, list(o.firstRead.map((f) => { const p = partOfPath(f.path); return h(p ? 'button' : 'div', { type: p ? 'button' : null, class: 'row', onclick: () => p && openPart(p.id, f.path) }, h('span', { class: 'lead-in' }), where(f.path), h('span', { class: 'meta' }, p?.name || ''), h('span', { class: 'sub' }, f.why)); }))) : null,
+    // a first hour with the repo, in order: run it, follow one request, read a few files, know who to ask
+    const o = P.onboarding || {}, first = (P.flows || [])[0], need = env.filter((e) => e.required !== false), known = nodes.filter((n) => askOf(n).length); let k = 0; const step = (t) => `${++k}. ${t}`;
+    return [h('div', {}, h('h2', {}, 'Start here'), h('p', { class: 'note', style: 'margin-top:10px' }, 'A first hour with this repo, in order.')),
+      (o.run || []).length ? sec(step('Get it running'), null, [(o.prerequisites || []).length ? h('p', { class: 'small' }, 'You will need ' + o.prerequisites.join(', ') + '.') : null, h('pre', { class: 'cmd' }, o.run.map((c) => [c.cmd, c.note ? h('i', {}, '   # ' + c.note) : '', '\n'])), need.length ? h('p', { class: 'small' }, `It reads ${plural(need.length, 'setting')} it needs to start: `, need.slice(0, 8).map((e, i) => [i ? ', ' : '', h('code', {}, e.name)]), need.length > 8 ? ', and more. ' : '. ', h('button', { type: 'button', class: 'at', style: 'text-decoration:underline', onclick: () => go('secrets') }, 'What each one is for')) : null]) : null,
+      first ? sec(step('Follow one request'), null, [h('p', { class: 'small' }, 'One thing a person does, step by step, with the lines of code where each step happens.'), list(h('button', { type: 'button', class: 'row', onclick: () => { ui.tour = { flow: first, i: 0 }; tourTo(0); } }, h('span', { class: 'lead-in' }), h('b', {}, first.name), h('span', { class: 'meta' }, plural(first.steps.length, 'step')), h('span', { class: 'sub' }, first.summary))), P.flows.length > 1 ? h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => go('tours') }, `${plural(P.flows.length - 1, 'more tour')}`)) : null]) : null,
+      (o.firstRead || []).length ? sec(step('Read these first'), o.firstRead.length, list(o.firstRead.map((f) => { const p = partOfPath(f.path); return h(p ? 'button' : 'div', { type: p ? 'button' : null, class: 'row', onclick: () => p && openPart(p.id, f.path) }, h('span', { class: 'lead-in' }), where(f.path), h('span', { class: 'meta' }, p?.name || ''), h('span', { class: 'sub' }, f.why)); }))) : null,
+      known.length ? sec(step('Know who to ask'), null, [h('p', { class: 'small' }, 'The people who changed each part most in the last year, from the commit history, and the owners the repo names.'), list(known.map((n) => partBtn(n, askOf(n).join(', '), lastOf(n) ? 'last change ' + lastOf(n) : '')))]) : null,
+      openQs.length ? sec(step('Know what is not settled'), `${openQs.length} open`, [h('p', { class: 'small' }, 'Questions the code could not answer, waiting for someone who owns it.'), h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => go('questions') }, 'Read the questions'))]) : null,
       (o.gotchas || []).length ? sec('Things that will surprise you', o.gotchas.length, h('ul', { class: 'bul' }, o.gotchas.map((g) => h('li', {}, g)))) : null,
       (o.glossary || []).length ? sec('Words used here', o.glossary.length, list(o.glossary.map((g) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }), h('b', {}, g.term), h('span', {}), h('span', { class: 'sub' }, g.meaning)))), false) : null];
+  } },
+  questions: { name: 'Questions', group: 'Understand', when: () => questions.length, count: () => openQs.length || null, render() {
+    const told = questions.filter((q) => q.answer);
+    return [h('div', {}, h('h2', {}, 'Questions for the owners'), h('p', { class: 'note', style: 'margin-top:10px' }, 'What the code could not say: why something is the way it is, and whether it is meant to be. An answer comes from a person who owns the code.')),
+      openQs.length ? sec('Open', openQs.length, list(openQs.map((q) => questionRow(q)))) : null,
+      told.length ? sec('From the owners', told.length, list(told.map((q) => questionRow(q)))) : null];
   } },
   buttons: { name: 'Buttons and forms', group: 'Trace', count: () => allActions.length, render() {
     const groups = nodes.filter((n) => (n.actions || []).length);
@@ -467,6 +491,26 @@ const VIEWS = {
     const groups = nodes.filter((n) => (n.routes || []).some((r) => r.method !== 'PAGE'));
     return [h('div', {}, h('h2', {}, 'APIs'), h('p', { class: 'note', style: 'margin-top:10px' }, 'Every way into the system, who may call it, and which buttons do. Open one to read its handler, what it takes and what it reaches.')),
       groups.length ? groups.map((n) => sec(n.name, n.routes.filter((r) => r.method !== 'PAGE').length, list(n.routes.filter((r) => r.method !== 'PAGE').map((r) => routeRow({ ...r, part: n.id }, false))))) : h('p', { class: 'note' }, 'No routes, commands or other ways in were found.')];
+  } },
+  agents: { name: 'Agents', group: 'Trace', when: () => agents.length || (P.agentFiles || []).length || allRoutes.some((r) => r.method === 'TOOL'), count: () => agents.length || null, render(arg) {
+    const tools = allRoutes.filter((r) => r.method === 'TOOL'), toolPart = (name) => tools.find((r) => r.path === name)?.part, byId = Object.fromEntries(agents.map((a) => [a.id, a]));
+    const row = (a) => { const n = a.node && N[a.node]; const all = S.exposure.every((q) => a[q.id]?.answer === 'yes');
+      const d = h('details', { class: 'x', open: arg === a.id }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }, all ? mark('risk') : sw(AI)), h('b', {}, a.name), h('span', { class: 'meta' }, [a.kind === 'agent' ? 'Agent' : 'Model call', a.model].filter(Boolean).join(' · ')), h('span', { class: 'sub' }, a.summary)),
+        h('div', { class: 'more' }, h('div', {}, 'Defined in ', at(a.file, a.line)), a.prompt ? [h('div', {}, 'Told what to do in ', at(a.prompt.path, a.prompt.line)), sourceBlock(a.prompt.path, a.prompt.line, 1, 12)] : h('div', {}, 'No instructions were seen in these lines.'),
+          (a.tools || []).length ? [h('div', {}, 'Can call'), h('div', { class: 'chain' }, a.tools.map((t) => toolPart(t) ? h('button', { type: 'button', class: 'step mono', onclick: () => openPart(toolPart(t)) }, t) : h('span', { class: 'step mono' }, t)))] : a.kind === 'agent' ? h('div', {}, 'No tool was seen in these lines.') : null,
+          (a.handsOff || []).length ? [h('div', {}, 'Can start or hand off to'), h('div', { class: 'chain' }, a.handsOff.map((x) => byId[x] ? h('button', { type: 'button', class: 'step', onclick: () => go('agents', x) }, byId[x].name) : h('span', { class: 'step' }, x)))] : null,
+          a.kind === 'agent' ? h('div', {}, a.limit ? `A limit on its steps, turns or spend was seen on line ${a.limit}.` : 'No limit on its steps, turns or spend was seen in this file. The kit it is built with may set its own.') : null,
+          h('div', { style: 'font-weight:600;color:var(--ink)' }, 'Three questions'),
+          list(S.exposure.map((q) => { const v = a[q.id] || {}, [word, tone, shape] = YES[v.answer] || YES.unknown; return h('div', { class: 'ev' }, h('div', { class: 'row' }, h('span', { class: 'lead-in' }, mark(shape)), h('b', {}, q.name), h('span', { class: 'status', style: `--c:${tone}` }, word), h('span', { class: 'sub' }, v.note || q.question, v.at ? [' ', at(v.at.path, v.at.line)] : null)), second(`agents.${a.id}.${q.id}`)); })),
+          all ? h('p', { style: 'color:var(--problem);font-weight:600' }, 'All three are yes. Text from outside could steer this into sending private data out. Look at what limits it.') : null,
+          n ? h('div', {}, h('button', { type: 'button', class: 'btn', onclick: () => openPart(n.id, a.file) }, 'Open ' + n.name)) : null));
+      d.addEventListener('toggle', () => { if (d.open && n) { setLens('ai', true); ui.trace = [n.id, ...(a.tools || []).map(toolPart).filter((x) => N[x])]; scene3d.apply?.(); } }); return d; };
+    const real = agents.filter((a) => a.kind === 'agent'), calls = agents.filter((a) => a.kind !== 'agent'), files = P.agentFiles || [];
+    return [h('div', {}, h('h2', {}, 'Agents'), h('p', { class: 'note', style: 'margin-top:10px' }, 'Every place the code tells a model what to do, and what that model is handed. Three questions are asked of each. When all three are yes, text from outside can steer it into sending private data out.')),
+      real.length ? sec('Agents', real.length, list(real.map(row))) : null, calls.length ? sec('Model calls', calls.length, list(calls.map(row))) : null,
+      !agents.length ? h('p', { class: 'note' }, 'No place where the code tells a model what to do was found.') : null,
+      tools.length ? sec('Tools a model can call', tools.length, list(tools.map((r) => routeRow(r, true)))) : null,
+      (S.agentFileKinds || []).map((kd) => { const fs = files.filter((f) => f.kind === kd.id); return fs.length ? sec(kd.name, fs.length, list(fs.map((f) => h('div', { class: 'row' }, h('span', { class: 'lead-in' }), h('b', {}, f.name), h('span', {}), h('span', { class: 'sub' }, f.note ? f.note + ' · ' : '', at(f.path))))), kd.id !== 'prompt' || !agents.length) : null; })];
   } },
   data: { name: 'Data', group: 'Trace', count: () => nodes.reduce((a, n) => a + (n.tables || []).length, 0), render() {
     const withTables = nodes.filter((n) => (n.tables || []).length); const moves = links.filter((l) => (l.data || []).length); const total = withTables.reduce((a, n) => a + n.tables.length, 0);
@@ -488,7 +532,7 @@ const VIEWS = {
     return [h('div', {}, h('h2', {}, 'Checks'), h('p', { class: 'note', style: 'margin-top:10px' }, `The same ${S.policies.length} questions are asked of every repo. Each answer points at the code it came from. This is a record of what the code shows, not an audit.`)),
       list(S.policies.map((d) => { const v = P.policies[d.id]; if (!v) return null; const pn = policyNodes(d.id);
         const el = h('details', { class: 'x', open: arg === d.id }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }, mark(v.level)), h('b', {}, d.question), h('span', { class: 'status', style: `--c:${TONE[v.level]}` }, LEVEL[v.level]), h('span', { class: 'sub' }, v.answer)),
-          h('div', { class: 'more' }, v.detail && h('p', {}, v.detail), d.id === 'tenancy' && v.model && h('p', {}, 'Tenant model: ', h('b', {}, v.model)), (v.evidence || []).length ? [h('div', { style: 'font-weight:600;color:var(--ink)' }, 'Where this comes from'), evidence(v.evidence)] : h('p', {}, 'No evidence was recorded for this answer.'), pn.length ? [h('div', { style: 'font-weight:600;color:var(--ink)' }, 'Parts involved'), h('div', { class: 'chain' }, pn.map((x) => stepBtn(N[x])))] : null));
+          h('div', { class: 'more' }, v.detail && h('p', {}, v.detail), d.id === 'tenancy' && v.model && h('p', {}, 'Tenant model: ', h('b', {}, v.model)), second('policies.' + d.id), (v.evidence || []).length ? [h('div', { style: 'font-weight:600;color:var(--ink)' }, 'Where this comes from'), evidence(v.evidence)] : h('p', {}, 'No evidence was recorded for this answer.'), pn.length ? [h('div', { style: 'font-weight:600;color:var(--ink)' }, 'Parts involved'), h('div', { class: 'chain' }, pn.map((x) => stepBtn(N[x])))] : null));
         el.addEventListener('toggle', () => { if (el.open) { const lens = { pii: 'data', sensitive: 'data', tenancy: 'tenancy', ai: 'ai' }[d.id]; if (lens) setLens(lens, true); ui.trace = pn.length ? pn : null; scene3d.apply?.(); } }); return el; }))];
   } },
   flags: { name: 'Flags', group: 'Review', count: () => (P.flags || []).length || null, render() {
@@ -519,10 +563,14 @@ const VIEWS = {
 function partView(n) {
   const L = LAYERS[LIDX[n.layer]]; const o = outOf(n.id), i = into(n.id); const routes = (n.routes || []).filter((r) => r.method !== 'PAGE'), pages = (n.routes || []).filter((r) => r.method === 'PAGE');
   const mine = env.filter((e) => (e.usedBy || []).includes(n.id)); const fl = flagsOf(n.id); const tags = (n.tags || []);
+  const ask = askOf(n), here = agents.filter((a) => a.node === n.id), qs = questions.filter((q) => q.about === n.id), moved = STALE?.parts?.[n.id];
   const fn = (f, y) => { const used = y.usedIn || []; return h('details', { class: 'x' }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }), h('code', { style: 'color:var(--ink);font-weight:500' }, y.name + (['function', 'handler', 'component'].includes(y.kind) ? '()' : '')), h('span', { class: 'meta' }, y.uses ? `used in ${plural(y.uses, 'place')}` : y.kind), y.summary && h('span', { class: 'sub' }, y.summary)), h('div', { class: 'more' }, h('div', {}, 'Defined at ', at(f.path, y.line)), used.length ? [h('div', {}, 'Used in'), list(used.map((u) => { const p = partOfPath(u.path); return h(p ? 'button' : 'div', { type: p ? 'button' : null, class: 'row', onclick: () => p && openPart(p.id, u.path) }, h('span', { class: 'lead-in' }), where(u.path, u.line), h('span', { class: 'meta' }, p && p.id !== n.id ? p.name : '')); }))] : h('div', {}, 'No use in another file was found.'))); };
   return [h('div', {}, h('div', { class: 'kicker', style: `--c:${LTXT[n.layer]}` }, sw(LCOL[n.layer]), `${L.name} · ${KIND[n.kind]}`), h('h2', {}, n.name)), h('p', { class: 'lead' }, n.summary), h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn', onclick: () => go('ask') }, 'Ask about this')),
-    tags.length || (n.data || []).length ? h('dl', { class: 'facts' }, tags.length ? [h('dt', {}, 'Marked as'), h('dd', {}, tags.map((t) => TAG[t]).join(', '))] : null, (n.data || []).length ? [h('dt', {}, 'Handles'), h('dd', {}, n.data.join(', '))] : null, n.loc ? [h('dt', {}, 'Size'), h('dd', {}, `${plural(n.fileCount || (n.files || []).length, 'file')}, ${num(n.loc)} lines`)] : null) : null,
+    moved ? h('div', { class: 'second' }, h('span', {}, mark('unknown'), h('span', {}, `${plural(moved, 'file')} in this part ${moved === 1 ? 'has' : 'have'} changed since the map was read.`))) : null,
+    tags.length || (n.data || []).length || ask.length ? h('dl', { class: 'facts' }, tags.length ? [h('dt', {}, 'Marked as'), h('dd', {}, tags.map((t) => TAG[t]).join(', '))] : null, (n.data || []).length ? [h('dt', {}, 'Handles'), h('dd', {}, n.data.join(', '))] : null, n.loc ? [h('dt', {}, 'Size'), h('dd', {}, `${plural(n.fileCount || (n.files || []).length, 'file')}, ${num(n.loc)} lines`)] : null, ask.length ? [h('dt', {}, 'Ask'), h('dd', {}, ask.join(', '))] : null) : null,
     fl.length ? sec('Flags', fl.length, list(fl.map(flagRow))) : null,
+    qs.length ? sec('Questions for the owners', qs.length, list(qs.map((q) => questionRow(q, true)))) : null,
+    here.length ? sec('Agents and model calls', here.length, list(here.map((a) => h('button', { type: 'button', class: 'row', onclick: () => go('agents', a.id) }, h('span', { class: 'lead-in' }, sw(AI)), h('b', {}, a.name), h('span', { class: 'meta' }, [a.kind === 'agent' ? 'Agent' : 'Model call', a.model].filter(Boolean).join(' · ')), h('span', { class: 'sub' }, a.summary))))) : null,
     (n.does || []).length ? sec('What it does', null, h('ul', { class: 'bul' }, n.does.map((d) => h('li', {}, d)))) : null,
     (n.actions || []).length ? sec('Buttons and forms', n.actions.length, list(n.actions.map((a) => actionRow({ ...a, part: n.id }, false)))) : null,
     routes.length ? sec('Ways in', routes.length, list(routes.map((r) => routeRow({ ...r, part: n.id }, false)))) : null,
@@ -536,8 +584,8 @@ function partView(n) {
 }
 
 // ---- navigation
-const NAV = ['overview', 'parts', 'tours', 'docs', 'start', 'buttons', 'apis', 'data', 'secrets', 'checks', 'scale', 'flags', 'ask'];
-const ICON = { overview: 'M3 3h10v10H3zM3 6.500h10', parts: 'M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3', tours: 'M4 12.500c0-5 8-2 8-8M4 14a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM12 5a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z', docs: 'M4 2h6l3 3v9H4zM10 2v3h3M6 8.500h5M6 11h5', start: 'M5 3l8 5-8 5z', buttons: 'M2 4.500h12v5H2zM9 8l1.500 6 1.300-2.300L14 13z', apis: 'M2 5.500h10M9 2.500l3 3-3 3M14 10.500H4M7 7.500l-3 3 3 3', data: 'M3 4c0-2.700 10-2.700 10 0v8c0 2.700-10 2.700-10 0zM3 4c0 2.700 10 2.700 10 0M3 8c0 2.700 10 2.700 10 0', secrets: 'M6 10.500a3 3 0 1 1 2.800-4H14v2.500h-1.700V7M11 6.500V9', checks: 'M3 3h10v10H3zM5.500 8l2 2 3.500-4', scale: 'M3 13V9.500M8 13V6M13 13V2.500', flags: 'M4 14V2M4 3h8l-2 2.500 2 2.500H4', ask: 'M3 3h10v7H8l-3 3v-3H3z' };
+const NAV = ['overview', 'parts', 'tours', 'docs', 'start', 'questions', 'buttons', 'apis', 'agents', 'data', 'secrets', 'checks', 'scale', 'flags', 'ask'].filter((k) => !VIEWS[k].when || VIEWS[k].when());
+const ICON = { overview: 'M3 3h10v10H3zM3 6.500h10', parts: 'M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3', tours: 'M4 12.500c0-5 8-2 8-8M4 14a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM12 5a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z', docs: 'M4 2h6l3 3v9H4zM10 2v3h3M6 8.500h5M6 11h5', start: 'M5 3l8 5-8 5z', buttons: 'M2 4.500h12v5H2zM9 8l1.500 6 1.300-2.300L14 13z', apis: 'M2 5.500h10M9 2.500l3 3-3 3M14 10.500H4M7 7.500l-3 3 3 3', data: 'M3 4c0-2.700 10-2.700 10 0v8c0 2.700-10 2.700-10 0zM3 4c0 2.700 10 2.700 10 0M3 8c0 2.700 10 2.700 10 0', secrets: 'M6 10.500a3 3 0 1 1 2.800-4H14v2.500h-1.700V7M11 6.500V9', checks: 'M3 3h10v10H3zM5.500 8l2 2 3.500-4', scale: 'M3 13V9.500M8 13V6M13 13V2.500', flags: 'M4 14V2M4 3h8l-2 2.500 2 2.500H4', ask: 'M3 3h10v7H8l-3 3v-3H3z', agents: 'M8 1.500l2 4.500 4.500 2-4.500 2-2 4.500-2-4.500L1.500 8l4.500-2z', questions: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM6.200 6.400a1.900 1.900 0 1 1 2.700 1.700c-.600.300-.900.700-.900 1.300M8 11.600v.100' };
 const icon = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICON[k]); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.4'); p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('stroke-linecap', 'round'); s.append(p); return s; };
 function renderNav() { const nav = $('nav'); nav.replaceChildren(); for (const g of ['Understand', 'Trace', 'Review']) nav.append(h('div', {}, h('h2', {}, g), NAV.filter((k) => VIEWS[k].group === g).map((k) => { const c = VIEWS[k].count?.(); return h('button', { type: 'button', 'aria-current': ui.view === k && !ui.part ? 'page' : null, onclick: () => go(k) }, icon(k), h('b', { style: 'font-weight:inherit' }, VIEWS[k].name), c != null && h('span', {}, c)); }))); }
 let viewArg = null;
@@ -562,7 +610,8 @@ $('repo-name').textContent = P.repo.name; $('repo-line').textContent = P.repo.on
   $('strip').append(h('div', { class: 'sq' }, ['risk', 'attention', 'unknown', 'ok', 'na'].flatMap((l) => lv.filter((x) => x === l).map(() => h('i', { style: `--c:${TONE[l]}` })))), h('span', {}, h('b', {}, bad ? plural(bad, 'problem') : look ? `${look} worth a look` : 'All checks fine'), `${lv.length} checks`));
   $('strip').addEventListener('click', () => go('checks')); }
 $('hide').addEventListener('click', () => document.body.classList.add('norail'));
-$('foot').textContent = `Read from the code on ${P.repo.generatedAt || ''}${P.repo.commit ? ', commit ' + P.repo.commit : ''}. Passport ${P.r3po}.`;
+{ const days = Math.floor((Date.now() - Date.parse(P.repo.generatedAt || '')) / 864e5);
+  $('foot').textContent = `Read from the code on ${P.repo.generatedAt || ''}${days > 1 ? `, ${num(days)} days ago` : ''}${P.repo.commit ? ', commit ' + P.repo.commit : ''}. ${STALE ? 'The code has changed since. ' : ''}Passport ${P.r3po}.`; }
 $('reopen').firstElementChild.addEventListener('click', () => { ui.open = true; render(); });
 const q = $('q'), results = $('results');
 q.addEventListener('input', () => {
@@ -575,8 +624,9 @@ q.addEventListener('input', () => {
     for (const sh of n.shapes || []) if (sh.name.toLowerCase().includes(t)) hits.push({ n, f: sh.file ? { path: sh.file } : null, title: sh.name, sub: 'Shape · ' + (sh.file || n.name), w: 1 });
     for (const f of n.files || []) { if (f.path.toLowerCase().includes(t)) hits.push({ n, f, title: f.path.split('/').pop(), sub: f.path, w: 2 }); for (const y of f.symbols || []) if (y.name.toLowerCase().includes(t)) hits.push({ n, f, title: y.name + '()', sub: f.path, w: 1 }); }
   }
+  for (const a of agents) if (a.name.toLowerCase().includes(t)) hits.push({ agent: a.id, title: a.name, sub: a.kind === 'agent' ? 'Agent' : 'Model call', w: 1 });
   hits.sort((a, b) => a.w - b.w);
-  for (const x of hits.slice(0, 9)) results.append(h('button', { type: 'button', onclick: () => { results.style.display = 'none'; q.value = ''; openPart(x.n.id, x.f?.path); } }, h('b', {}, x.title), h('small', {}, x.sub)));
+  for (const x of hits.slice(0, 9)) results.append(h('button', { type: 'button', onclick: () => { results.style.display = 'none'; q.value = ''; if (x.agent) go('agents', x.agent); else openPart(x.n.id, x.f?.path); } }, h('b', {}, x.title), h('small', {}, x.sub)));
   if (!hits.length) results.append(h('button', { type: 'button', disabled: true }, h('b', {}, 'Nothing matches')));
   results.style.display = 'block';
 });
@@ -652,7 +702,7 @@ LAYERS.forEach((L, li) => {
     if (n.kind === 'schema') for (const y of [.34, .67]) { const ln = new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(1.35, .95)), eMat); ln.rotation.x = Math.PI / 2; ln.position.y = hgt * y; g.add(ln); }
     if (!solid) { const stem = new T.Mesh(new T.CylinderGeometry(.012, .012, mesh.position.y, 6), new T.MeshBasicMaterial({ color: col(INK), transparent: true, opacity: .35 })); stem.position.y = mesh.position.y / 2; g.add(stem); }
     const sh = blob(solid ? 2.5 : 1.5, solid ? 2.1 : 1.5, solid ? .5 : .32); sh.position.set(.12, .012, .14); sh.renderOrder = floors[li].order + 1; g.add(sh);
-    const lbl = h('div', { class: 'lbl' }, h('span', {}, n.name)); labelBox.append(lbl);
+    const lbl = h('div', { class: 'lbl off' }, h('span', {}, n.name)); labelBox.append(lbl); // not shown until the first pass has placed it
     V[n.id] = { n, g, mesh, edges, mat, eMat, lbl, li, x, z, sc, top: solid ? hgt : fl + 1.25, mid: mesh.position.y, target: c0.clone(), lift: 0, liftTo: 0, lw: 0 };
   });
 });

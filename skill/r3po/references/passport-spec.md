@@ -1,4 +1,4 @@
-# Passport specification, version 0.2
+# Passport specification, version 0.3
 
 `.r3po/passport.json` is the single source of truth. The map and `R3PO.md` are rendered from it. Machine-readable schema: `schema/passport.schema.json`. Print the allowed values at any time with `r3po.mjs standard`.
 
@@ -9,25 +9,32 @@ Conventions:
 - Paths are relative to the repo root and use forward slashes. A folder path ends with `/`.
 - A line number is 1-based and must exist in the file it belongs to.
 
-Version 0.2 only adds fields: a handler's line, what it takes, the checks seen in it and what it reaches, the shapes that travel, and the code and data behind each flow step. Nothing from 0.1 was removed or renamed, so a 0.1 passport is still valid. The CLI reads it as 0.2 and writes it back as 0.2.
+Version 0.3 only adds fields: agents and the tools they are handed, the files a repo keeps for agents, questions for the owners, who to ask about each part, what the scanner did not read, and what a second reader said about each statement. Version 0.2 only added fields too: a handler's line, what it takes, the checks seen in it and what it reaches, the shapes that travel, and the code and data behind each flow step. Nothing from 0.1 or 0.2 was removed or renamed, so an older passport is still valid. The CLI reads it as 0.3 and writes it back as 0.3.
 
 ## Top level
 
 ```json
 {
-  "r3po": "0.2",
+  "r3po": "0.3",
   "repo": {},
   "stack": [],
   "nodes": [],
   "links": [],
   "policies": {},
   "flows": [],
+  "agents": [],
+  "agentFiles": [],
   "scale": {},
   "documentation": {},
   "onboarding": {},
-  "flags": []
+  "flags": [],
+  "questions": [],
+  "coverage": {},
+  "review": {}
 }
 ```
+
+`agents`, `agentFiles`, `questions`, `coverage` and `review` are optional. A repo with no agent has an empty `agents`, and that is a correct result.
 
 ## repo
 
@@ -75,6 +82,8 @@ A node is one part of the system as a teammate would name it.
 | `actions` | object[] | Filled by the scanner. Buttons and forms. See below |
 | `tables` | object[] | Filled by the scanner. Tables or models. See below |
 | `shapes` | object[] | Filled by the scanner. What a request or a form must look like. See below |
+| `people` | object[] | Filled by the scanner from the commit history: the three people who changed this part most in the last year. `{ "name", "commits", "last" }`, where `last` is a month. Names only, never an email address. `draft --no-people` leaves them out |
+| `owners` | string[] | Filled by the scanner from a `CODEOWNERS` file: the handles it names for this part's files |
 
 You may add `summary` to a file or a symbol when it helps. It is optional.
 
@@ -84,7 +93,7 @@ Each symbol in `files[].symbols` may carry `uses` (how many other files use it) 
 
 `{ "method", "path", "file", "line"?, "access", "note"?, "takes"?, "guards"?, "triggers"? }`
 
-`method` is an HTTP verb, or `ANY`, or one of: `PAGE` (a screen with a URL), `ACTION` (a server action), `QUERY` and `MUTATION` (tRPC), `CMD` (a CLI command). `access` is who may call it:
+`method` is an HTTP verb, or `ANY`, or one of: `PAGE` (a screen with a URL), `ACTION` (a server action), `QUERY` and `MUTATION` (tRPC), `CMD` (a CLI command), `TOOL` (a function a model can call; `path` is the tool's name). A `PAGE`, a `CMD` and a `TOOL` have no caller to check, so they carry no `access` and no `guards`. For every other method, `access` is who may call it:
 
 | access | Meaning |
 |---|---|
@@ -175,7 +184,7 @@ A link says "from depends on to". Direction matters: light on the map travels fr
 | `renders` | A screen uses a component |
 | `reads`, `writes`, `reads-writes` | Accesses a datastore or schema |
 | `sends` | Sends a message out: email, SMS, notification, event |
-| `authenticates` | Guards the target, or delegates identity to it |
+| `authenticates` | `from` guards `to`, or hands the sign-in to it: middleware to the routes it protects, the sign-in code to its provider |
 | `triggers` | Starts a job or workflow |
 | `configures` | Defines the shape or settings of the target |
 | `tests` | Exercises the target |
@@ -209,6 +218,76 @@ At least one flow. Two to nine steps each. Every `node` is a node id. Every `not
 
 `brief flows` lists the paths the scanner could follow from a button or a way in. `seed <number>` adds one as a flow with `node`, `at` and `carries` filled in and the words left as `TODO`. A flow with no `at` on any step still validates, with a warning.
 
+## agents
+
+One entry for each place where the code tells a model what to do. The scanner finds the place. The words and the three answers are yours.
+
+```json
+{
+  "id": "notes-assistant",
+  "name": "Notes assistant",
+  "kind": "agent",
+  "summary": "Answers questions about a team's notes. Started by POST /api/assistant.",
+  "node": "log-assistant",
+  "file": "features/assistant/agent.ts", "line": 28,
+  "model": "gpt-4o-mini",
+  "prompt": { "path": "features/assistant/agent.ts", "line": 30 },
+  "tools": ["search_notes", "fetch_page", "email_teammate"],
+  "handsOff": [],
+  "limit": 41,
+  "untrusted": { "answer": "yes", "note": "fetch_page returns the text of any web page.", "at": { "path": "features/assistant/agent.ts", "line": 14 } },
+  "private": { "answer": "yes", "note": "search_notes reads the notes of a team.", "at": { "path": "features/assistant/agent.ts", "line": 7 } },
+  "acts": { "answer": "yes", "note": "email_teammate sends mail to any address.", "at": { "path": "features/assistant/agent.ts", "line": 21 } }
+}
+```
+
+| Field | Rule |
+|---|---|
+| `kind` | `agent` when the model is handed tools or other agents and decides what happens next. `call` for one request to a model |
+| `name`, `summary` | Yours. 32 and 360 characters or fewer |
+| `node`, `file`, `line`, `model`, `prompt`, `tools`, `handsOff`, `limit` | Filled by the scanner. `prompt` is where the instructions are, `tools` are the names of the `TOOL` ways in it is handed, `handsOff` are the agents it can start, `limit` is the line where a limit on its steps, turns or spend was seen |
+| `untrusted` | Can text from outside the code reach the model: what a user types, a web page, a file, an email, a tool result? |
+| `private` | Can the model see personal data, secrets or anything not meant for everyone, in what it is given or through a tool? |
+| `acts` | Can the model make something happen: send a message, call another service, change stored data, run code? Sending text to the model itself does not count. |
+
+Each of the three is `{ "answer", "note", "at" }`. `answer` is `yes`, `no` or `unknown`. `note` is one sentence, 200 characters or fewer, naming what: it is required for `yes` and `no`. `at` is the line that shows it. What a tool can read or do, the model can, so follow the tools before you answer. When all three are `yes`, text from outside can steer the model into sending private data out: the map says so, and it is worth a flag.
+
+`brief agents` lists them with what the scanner saw. Like every scanner reading, `tools`, `prompt` and `limit` are leads: a tool list built while the program runs is not seen, and a limit can be the default of the kit the agent is built with.
+
+## agentFiles
+
+Filled by the scanner. `{ "kind", "name", "path", "note"? }` for each file that tells an agent what to do or gives it tools. `kind` is `guide` (`AGENTS.md`, `CLAUDE.md`, editor rules), `skill`, `subagent`, `command`, `mcp` (a server set up for the repo: its name and how it is started, never its settings) or `prompt` (a prompt kept in its own file). Do not edit it.
+
+## questions
+
+What the code cannot answer and a person who owns it can: why something is the way it is, and whether it is meant to be.
+
+`{ "ask", "about"?, "at"?, "answer"?, "by"?, "on"? }`
+
+`ask` is one or two sentences, 300 characters or fewer. `about` is a node id. `at` is `{ "path", "line"? }`. The draft asks one for each way in that lacks a check its peers show. Remove the ones the code answered and add your own with `add questions '{"ask": "...", "about": "<node-id>"}'`.
+
+`answer`, `by` and `on` are an owner's words, their name and the date. Never write an answer yourself. When a person gives one, record it with `answer <number> "<their words>" --by "<their name>"`. `questions` lists them with their numbers. An open question is a correct result: the map shows it as open.
+
+## coverage
+
+Filled by the scanner. `{ "found", "read", "notRead": { "other", "generated", "large" }, "tooLarge", "skipped", "capped" }`: how many files it found, how many it read line by line, how many it did not and why, the folders it did not open, and whether it stopped at its limit. The map shows this under "What this map did not see". Do not edit it.
+
+## review
+
+Filled by `collect`. `{ "at", "verdicts": { "<id>": { "verdict", "note"?, "self"? } } }`: what a second reader said about each statement that cites lines. `verdict` is `supported`, `unclear` or `unsupported`. `self` is true when the reader was the writer of the statement, which is what `collect --self` records, and the map then says so. An id is made from the statement's words and the lines under it, so a verdict is dropped when either changes. Do not edit it.
+
+## Packets
+
+`packets` writes one file per part, policy, flow and agent that still has a `TODO` to `.r3po/packets/`. A packet holds what its reader needs: the rules, the leads, what to write and the reply to fill in. A flow packet and an agent packet also print the lines of code they are about, with secret values blanked. A reply is one JSON file in `.r3po/replies/` with the same name:
+
+```json
+{ "set": { "nodes.int-api.summary": "Route handlers for notes and billing.", "nodes.int-api.routes[DELETE /api/notes/[id]].access": "public" } }
+```
+
+`collect` applies the replies. A reply may set only the fields of its own packet: anything else is ignored and reported. A field that still says `TODO` is not applied. A packet with no reply is listed as not done.
+
+`packets --check` writes check packets: each statement that cites lines, with those lines and nothing else. Its reply is `{ "verdicts": { "<id>": { "verdict": "supported" } } }`, with a one-sentence `note` for `unclear` and `unsupported`. `collect` records them in `review`. Only statements with no verdict are sent, so a second run is small. A check packet shows a statement the same lines its writer was shown.
+
 ## scale
 
 `{ "summary", "points": [{ "area", "title", "now", "next", "node"?, "evidence"? }] }`
@@ -217,7 +296,7 @@ At least one flow. Two to nine steps each. Every `node` is a node id. Every `not
 
 ## documentation
 
-Filled by the scanner. `{ "found": [{ "kind", "path", "note"? }], "missing": [kind] }` where `kind` is one of `readme`, `docs-folder`, `api-spec`, `architecture`, `contributing`, `changelog`, `env-example`, `license`. Do not edit it. Your judgment of the documentation goes in `policies.docs`.
+Filled by the scanner. `{ "found": [{ "kind", "path", "note"? }], "missing": [kind] }` where `kind` is one of `readme`, `docs-folder`, `api-spec`, `architecture`, `contributing`, `changelog`, `env-example`, `license`, `agent-guide`. Do not edit it. Your judgment of the documentation goes in `policies.docs`.
 
 ## onboarding
 
@@ -268,10 +347,12 @@ Filled by the scanner. `{ "found": [{ "kind", "path", "note"? }], "missing": [ki
 }
 ```
 
+A link that carries `data` uses the object form.
+
 ### Addressing fields
 
 - Dots separate keys: `repo.status`, `policies.tenancy.model`.
-- Inside `nodes` and `flows`, use the id: `nodes.int-api.summary`, `flows.upgrade.name`.
+- Inside `nodes`, `flows` and `agents`, use the id: `nodes.int-api.summary`, `flows.upgrade.name`, `agents.notes-assistant.acts`.
 - Inside `onboarding.env` and `stack`, use the name: `onboarding.env[DATABASE_URL].purpose`.
 - Use square brackets when the key contains dots or slashes: `nodes.int-api.files[app/api/posts/route.ts].summary`.
 - A number is an array index, counted from 0: `flags.0.severity`, `flows.upgrade.steps.2.note`.

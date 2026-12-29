@@ -30,15 +30,20 @@ The playbook it follows is [`SKILL.md`](../skill/r3po/SKILL.md). You do not have
 3. Describe each part, and correct the buttons, routes, tables and shapes the scanner guessed. Personal-data guesses are marked. Confirm them or take the mark off.
 4. Add the links the scanner cannot see. A URL assembled in code, a call that goes through a wrapper, a guard that sits in front of the API.
 5. Answer the thirteen checks from [`policies.md`](../skill/r3po/references/policies.md). If the code does not say, the answer is `unknown`. Say what a person would have to look at. For sign-in, roles and tenancy it starts from a table of every way in and the checks the scanner saw in each handler, and opens the ones that stand out.
-6. Add one to four tours. A tour is one thing a person does, walked through the code in order. Signing in. The main action. Anything that takes money, or sends personal data out. The scanner offers the paths it could follow, from a form to a route to what the handler calls. The agent picks from those, reads the lines, and writes a sentence and the fields carried for each step.
-7. Write what would have to change for it to grow, then the overview a newcomer actually needs. The highlights come last, once the rest is known.
-8. Validate, then render.
+6. Describe every agent and model call the scanner found, and answer three questions about each: does it read text it does not control, can it see private data, can it send things out or change things.
+7. Add one to four tours. A tour is one thing a person does, walked through the code in order. Signing in. The main action. Anything that takes money, or sends personal data out. The scanner offers the paths it could follow, from a form to a route to what the handler calls. The agent picks from those, reads the lines, and writes a sentence and the fields carried for each step.
+8. Write what would have to change for it to grow, then the overview a newcomer actually needs, and the questions only an owner can answer. The highlights come last, once the rest is known.
+9. Validate. Then have every statement that cites lines compared with those lines, by a reader that did not write it. Then render.
+
+An agent that can start helpers hands steps 3 to 7 out as packets, a few to each helper, on the cheapest model it has. The lead keeps the shape, the overview and the corrections.
 
 Edits go through the CLI. If you watch it open `passport.json` in an editor, stop it. The validator will also refuse a citation whose path or line number is not real.
 
 `validate` should end with `Passport is valid.` Then `render` writes `.r3po/map.html`, `.r3po/R3PO.md` and `.r3po/docs/`. Open the HTML file in a browser.
 
-The report at the end should say what the repo is, which checks came back as a problem or worth a look, which ones are still unknown, what docs already existed, and the first limit it found. It should not tell you the repo is secure.
+The report at the end should say what the repo is, which checks came back as a problem or worth a look, which ones are still unknown, which agents can read outside text, see private data and act, which questions are open for you, what the second check found, what docs already existed, and the first limit it found. It should not tell you the repo is secure.
+
+If you can answer one of the open questions, say so. The agent records your words with `answer`, and the map shows them with your name.
 
 ## Without an agent
 
@@ -50,7 +55,9 @@ You get the draft map. Click around it. The sentences that still say TODO are th
 
 ## When the code changes
 
-Do not redraft. `draft --force` throws away every description you wrote. Run `status`, update the parts the change touched, then `validate` and `render` again.
+Do not redraft. `draft --force` throws away every description you wrote. Run `stale`. It names the parts with changed files, the statements that cite a changed file, and new files that are in no part. Update those, then `validate`, the second check, `stale --done` and `render`.
+
+A map rendered while the code has moved on says so on its first page, with the number of files that differ.
 
 Redraft only when you want to start over.
 

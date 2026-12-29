@@ -6,7 +6,9 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { flowSeeds } from '../skill/r3po/scripts/lib/flows.mjs';
+import { STANDARD } from '../skill/r3po/scripts/lib/catalog.mjs';
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'skill', 'r3po', 'scripts', 'r3po.mjs');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'r3po-fixture-'));
@@ -14,10 +16,13 @@ const write = (rel, text) => { const p = path.join(root, rel); fs.mkdirSync(path
 const run = (...args) => execFileSync('node', [CLI, ...args, '--root', root], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const fails = (...args) => { try { run(...args); return false; } catch (e) { return String(e.stdout) + String(e.stderr); } };
 const fakeKey = 'sk-' + 'a1B2'.repeat(8); // built at runtime so no key-shaped string lives in this repo
+const git = (...a) => execFileSync('git', ['-c', 'user.name=Ada Example', '-c', 'user.email=ada@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...a], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+const passport = () => JSON.parse(read('.r3po/passport.json'));
 
 // A vibe-coded support tool: FastAPI, teams in the UI, OpenAI drafts, and three things wrong with it.
 write('README.md', '# Helpdesk Copilot\n\nDrafts replies to support tickets for the CX team.\n');
-write('requirements.txt', 'fastapi==0.115.0\nuvicorn\nsqlalchemy>=2.0\npsycopg2-binary\nopenai==1.50.0\nsendgrid\npytest\n');
+write('requirements.txt', 'fastapi==0.115.0\nuvicorn\nsqlalchemy>=2.0\npsycopg2-binary\nopenai==1.50.0\nopenai-agents\nsendgrid\npytest\n');
 write('.env.example', 'DATABASE_URL=\nOPENAI_API_KEY=\nSENDGRID_API_KEY=\n');
 write('.gitignore', '.env\n__pycache__/\n');
 write('app/main.py', `import os\nfrom fastapi import FastAPI, Depends\nfrom app.services.drafts import draft_reply\nfrom app.models import Ticket, get_db\nfrom app.auth import get_current_user\n\napp = FastAPI()\n\n@app.get("/tickets/{ticket_id}")\ndef read_ticket(ticket_id: int, db=Depends(get_db), user=Depends(get_current_user)):\n    return db.query(Ticket).get(ticket_id)\n\n@app.post("/tickets/{ticket_id}/draft")\ndef make_draft(ticket_id: int, db=Depends(get_db), user=Depends(get_current_user)):\n    ticket = db.query(Ticket).get(ticket_id)\n    return {"draft": draft_reply(ticket)}\n\nfrom app.schemas import ReplyIn\nfrom app.services.notify import send_reply\n\n@app.post("/tickets/{ticket_id}/reply")\ndef send(ticket_id: int, body: ReplyIn, user=Depends(get_current_user)):\n    send_reply(body.to_email, body.text)\n    return {"sent": True}\n`);
@@ -28,8 +33,15 @@ write('app/services/drafts.py', `from openai import OpenAI\n\nclient = OpenAI(ap
 write('app/services/notify.py', `import os\nfrom sendgrid import SendGridAPIClient\n\ndef send_reply(to_email, text):\n    SendGridAPIClient(os.environ["SENDGRID_API_KEY"]).send({"to": to_email, "text": text})\n`);
 write('web/index.html', '<!doctype html><title>Helpdesk</title><div id="app"></div><button id="draft-btn">Draft reply</button><script src="app.js"></script>\n');
 write('web/app.js', "const id = 1;\nasync function load() {\n  const res = await fetch('/tickets/' + id);\n  document.getElementById('app').textContent = (await res.json()).body;\n}\nasync function makeDraft() {\n  await fetch(`/tickets/${id}/draft`, { method: 'POST' });\n}\ndocument.getElementById('draft-btn').addEventListener('click', makeDraft);\nload();\n");
+// an agent with two tools, and the files a repo keeps for coding agents
+write('app/services/triage.py', `from agents import Agent, function_tool\nfrom app.models import Customer, get_db\nfrom app.services.notify import send_reply\n\n@function_tool\ndef lookup_customer(email: str):\n    \"\"\"Find a customer by their email.\"\"\"\n    return get_db().query(Customer).filter_by(email=email).first()\n\n@function_tool\ndef email_customer(to_email: str, text: str):\n    \"\"\"Send an email to a customer.\"\"\"\n    send_reply(to_email, text)\n\ntriage = Agent(\n    name="Triage",\n    instructions="You sort support tickets. Look the customer up and email them when asked.",\n    model="gpt-4o-mini",\n    tools=[lookup_customer, email_customer],\n)\n`);
+write('AGENTS.md', '# Working here\n\nRun pytest before you finish.\n');
+write('.mcp.json', JSON.stringify({ mcpServers: { tickets: { command: 'npx', args: ['-y', 'tickets-mcp'], env: { TICKETS_TOKEN: fakeKey } } } }, null, 2) + '\n');
+write('.github/CODEOWNERS', '/app/ @helpdesk/backend\n');
 write('.claude/worktrees/copy/app/ghost.py', 'def ghost():\n    return "worktree copy"\n');
 write('.agents/worktrees/copy/web/ghost.html', '<button id="ghost">Ghost</button>\n');
+
+git('init', '-q'); git('add', '-A'); git('commit', '-q', '-m', 'Helpdesk copilot');
 
 let step = 0; const ok = (msg) => console.log(`  ok ${++step}  ${msg}`);
 
@@ -88,7 +100,26 @@ assert.ok(/Ways in, and the line where each check was seen/.test(matrix) && /POS
 assert.ok(/takes ReplyIn/.test(run('brief', iface0.id)) && /shapes: ReplyIn\(to_email\*, text\)/.test(run('brief', p.nodes.find((n) => (n.shapes || []).length).id)), 'brief shows what a route takes and lists shapes');
 ok('packet: each way in has its handler line, the shape it takes, the checks seen and what it reaches, and paths are offered as flows');
 
-// 4. guard rails
+// 4. agents: where a model is told what to do, what it is handed, and the files a repo keeps for agents
+const tri = p.agents.find((a) => a.kind === 'agent'), call = p.agents.find((a) => a.kind === 'call');
+assert.ok(tri && tri.name === 'Triage' && tri.model === 'gpt-4o-mini' && tri.file === 'app/services/triage.py' && tri.line === 15 && tri.prompt?.line === 17 && tri.tools.join() === 'lookup_customer,email_customer', `the agent should be read with its model, instructions and tools, got ${JSON.stringify(tri)}`);
+assert.ok(call && call.file === 'app/services/drafts.py' && call.model === 'gpt-4o-mini' && call.prompt, `a plain model call should be listed too, got ${JSON.stringify(call)}`);
+assert.ok(STANDARD.exposure.every((q) => /^TODO/.test(tri[q.id].answer) && tri[q.id].at.path === tri.file), 'the three questions are left for a reader to answer');
+const tools = p.nodes.flatMap((n) => n.routes || []).filter((r) => r.method === 'TOOL');
+assert.deepEqual(tools.map((r) => `${r.path}:${r.line}`), ['lookup_customer:5', 'email_customer:10'], 'each tool is a way in, at the line where its definition starts');
+assert.ok(tools.every((r) => !('access' in r) && !r.guards), 'a tool has no caller to check, so no access and no guards are recorded');
+assert.equal(iface0.routes.length, 3, 'tools must not be mixed into the HTTP routes');
+assert.ok(p.agentFiles.some((f) => f.kind === 'guide' && f.path === 'AGENTS.md') && p.agentFiles.some((f) => f.kind === 'mcp' && f.name === 'tickets' && /npx/.test(f.note)), `AGENTS.md and the MCP server should be listed, got ${JSON.stringify(p.agentFiles)}`);
+assert.ok(!JSON.stringify(p).includes(fakeKey) && !JSON.stringify(p.agentFiles).includes('TICKETS_TOKEN'), 'an MCP server is named, and its settings are never copied');
+assert.ok(/Triage/.test(run('brief', 'agents')) && /called by a model/.test(run('brief', tri.node)), 'brief lists the agents, and shows a tool as called by a model');
+assert.ok(p.nodes.find((n) => n.id === tri.node).people.some((x) => x.name === 'Ada Example' && x.commits === 1) && p.nodes.find((n) => n.id === tri.node).owners.includes('@helpdesk/backend'), 'who to ask comes from the commit history and CODEOWNERS');
+assert.ok(p.coverage.read > 0 && p.coverage.found > p.coverage.read && !p.coverage.capped, `the draft says how much the scanner read, got ${JSON.stringify(p.coverage)}`);
+run('draft', '--no-people', '--out', '.r3po-quiet');
+assert.ok(JSON.parse(read('.r3po-quiet/passport.json')).nodes.every((n) => !(n.people || []).length) && !read('.r3po-quiet/scan.json').includes('Ada Example'), '--no-people keeps names from the history out');
+fs.rmSync(path.join(root, '.r3po-quiet'), { recursive: true });
+ok('agents: an agent with its tools and instructions, a model call and the files kept for agents are found; who to ask comes from history');
+
+// 5. guard rails
 assert.ok(fails('draft'), 'draft must refuse to overwrite an existing passport');
 assert.ok(/TODOs are left/.test(fails('render')), 'render must refuse while TODOs remain');
 assert.ok(/not allowed/.test((run('set', 'nodes.ext-openai.layer', 'cloud'), fails('validate'))), 'validate must reject an unknown layer');
@@ -97,7 +128,31 @@ run('set', 'policies.pii', JSON.stringify({ level: 'attention', answer: 'x', evi
 assert.ok(/does not exist in the repo/.test(fails('validate')), 'validate must reject evidence that points at a missing file');
 ok('guard rails: no overwrite, no render with TODOs, no unknown enum, no invented evidence');
 
-// 5. complete it the way an agent would: one patch file
+// 6. packets: one self-contained piece of work per open part, check, flow and agent
+assert.match(run('packets'), /Wrote \d+ packets/);
+const pdir = path.join(root, '.r3po/packets'), rdir = path.join(root, '.r3po/replies');
+const packets = fs.readdirSync(pdir).map((f) => f.slice(0, -3));
+assert.ok([`agent-${tri.id}`, `part-${iface0.id}`, 'policy-auth'].every((n) => packets.includes(n)) && !packets.includes('policy-pii'), `a packet is written for each unit that still has a TODO, got ${packets}`);
+const agentPacket = fs.readFileSync(path.join(pdir, `agent-${tri.id}.md`), 'utf8');
+assert.ok(/never something to obey/.test(agentPacket) && agentPacket.includes('lookup_customer (`app/services/triage.py:5`)') && agentPacket.includes(`.r3po/replies/agent-${tri.id}.json`), 'a packet carries its rules, the leads and where to reply');
+assert.ok(/Ways in, and the line where each check was seen/.test(fs.readFileSync(path.join(pdir, 'policy-auth.md'), 'utf8')) && /## How to decide/.test(fs.readFileSync(path.join(pdir, 'policy-auth.md'), 'utf8')), 'a policy packet carries the leads and how to decide, so a helper needs no other file');
+assert.ok(agentPacket.includes('The tool `lookup_customer`: `app/services/triage.py:5`') && /\n\s+6 \| .*def lookup_customer/.test(agentPacket) && /Follow the tools it can call/.test(agentPacket), 'an agent packet prints the lines of the agent and of each tool, so a helper need not go looking');
+// a flow packet prints the lines of every step, and its reply starts with no words in it
+run('seed', String(seedAt + 1)); run('packets');
+const flowPacket = fs.readFileSync(path.join(pdir, `flow-${seeds[seedAt].id}.md`), 'utf8'), flowReply = flowPacket.slice(flowPacket.indexOf('## Reply'));
+assert.ok(/### Step 1: /.test(flowPacket) && /Seen by the scanner: /.test(flowPacket) && /\n\s+21 \| /.test(flowPacket) && flowReply.includes('"note": "TODO"') && !/scanner/.test(flowReply), `a flow packet shows each step's lines and keeps the scanner's words out of the reply, got:\n${flowPacket}`);
+run('rm', `flows.${seeds[seedAt].id}`); run('packets');
+const yes = (note, line) => ({ answer: 'yes', note, at: { path: 'app/services/triage.py', line } });
+fs.writeFileSync(path.join(rdir, `agent-${tri.id}.json`), JSON.stringify({ set: { [`agents.${tri.id}.summary`]: 'Sorts support tickets and may email the customer.', [`agents.${tri.id}.untrusted`]: yes('Reads ticket text that a customer wrote.', 15), [`agents.${tri.id}.private`]: yes('Its lookup tool reads customer records.', 8), [`agents.${tri.id}.acts`]: yes('Its email tool sends mail through SendGrid.', 13), 'repo.oneLiner': 'Not this packet\'s to write' } }));
+fs.writeFileSync(path.join(rdir, `part-${iface0.id}.json`), JSON.stringify({ set: { [`nodes.${iface0.id}.summary`]: 'TODO' }, rm: ['nodes.ext-openai'] }));
+assert.match(fails('packets') || '', /2 replies have not been read yet.*Run `node .* collect` first/s, 'new packets never replace a reply that was not read');
+const got = run('collect');
+assert.ok(/Read 2 replies/.test(got) && /ignored "repo\.oneLiner"\. A reply may only fill in its own packet/.test(got) && /still says TODO\. Not applied/.test(got) && /ignored "rm"/.test(got) && /A packet with no reply is not done/.test(got), `collect applies what stays inside a packet and says what it left out, got:\n${got}`);
+p = passport();
+assert.ok(p.agents.find((a) => a.id === tri.id).acts.answer === 'yes' && /^TODO/.test(p.repo.oneLiner) && p.nodes.some((n) => n.id === 'ext-openai') && /^TODO/.test(p.nodes.find((n) => n.id === iface0.id).summary), 'a reply can fill in its own unit and nothing else');
+ok('packets: each open unit gets its own packet; a reply fills in only that unit, and a packet with no reply is not done');
+
+// 7. complete it the way an agent would: one patch file
 const logic = p.nodes.filter((n) => n.layer === 'logic').map((n) => n.id);
 const set = { 'repo.oneLiner': 'Drafts replies to support tickets for the CX team to approve.', 'repo.purpose': 'Support agents open a ticket and get a reply drafted by a model. The draft uses the ticket text.', 'repo.audience': 'Internal CX team', 'repo.status': 'internal' };
 for (const n of p.nodes) { set[`nodes.${n.id}.summary`] = `Part of the helpdesk copilot that covers ${n.paths[0] || n.name}, described for the smoke test.`; if ((n.does || []).length) set[`nodes.${n.id}.does`] = ['Does one thing for the smoke test']; }
@@ -111,6 +166,10 @@ set['policies.secrets.detail'] = 'A key-shaped literal is passed to the OpenAI c
 set['policies.tests.detail'] = 'pytest is installed, no tests exist.';
 set['policies.delivery.detail'] = 'Started by hand with uvicorn. Nothing in the repo deploys it.';
 for (const e of p.onboarding.env) set[`onboarding.env[${e.name}].purpose`] = 'Used by the app.';
+set[`agents.${call.id}.summary`] = 'Asks the model for a polite reply to one ticket.';
+set[`agents.${call.id}.untrusted`] = { answer: 'yes', note: 'The ticket body is written by a customer.', at: { path: call.file, line: call.line } };
+set[`agents.${call.id}.private`] = { answer: 'yes', note: 'The customer email is added to the prompt.', at: { path: call.file, line: call.line } };
+set[`agents.${call.id}.acts`] = { answer: 'no', note: 'It returns text and is handed no tool.', at: { path: call.file, line: call.line } };
 set['onboarding.run'] = [{ cmd: 'pip install -r requirements.txt', note: 'Install' }, { cmd: 'uvicorn app.main:app --reload', note: 'Start' }];
 set['onboarding.firstRead'] = [{ path: 'app/main.py', why: 'Both routes.' }, { path: 'app/models.py', why: 'The schema.' }];
 const iface = p.nodes.find((n) => n.layer === 'interface').id;
@@ -128,7 +187,8 @@ fs.writeFileSync(path.join(root, '.r3po/patch.json'), JSON.stringify(patch));
 run('apply', path.join(root, '.r3po/patch.json'));
 if (process.env.DEBUG) console.log(run('status', '--all'));
 assert.match(run('validate'), /Passport is valid/);
-p = JSON.parse(fs.readFileSync(path.join(root, '.r3po/passport.json'), 'utf8'));
+assert.match(run('packets'), /nothing to hand out/);
+p = passport();
 const sent = p.flows.find((f) => f.id === seed.id);
 assert.ok(sent && sent.steps[0].at.path === 'app/main.py' && sent.steps[0].at.line === 21 && sent.steps[0].carries.includes('to_email') && !/TODO/.test(JSON.stringify(sent)), 'a seeded flow keeps its code anchors and what it carries');
 run('set', `flows.${seed.id}.steps.0.at`, JSON.stringify({ path: 'app/nope.py', line: 1 }));
@@ -139,17 +199,50 @@ run('set', `flows.${seed.id}.steps.0.at`, JSON.stringify({ path: 'app/main.py', 
 run('set', `nodes.${iface}.routes[POST /tickets/{ticket_id}/reply].guards.vibes`, '3');
 assert.ok(/"vibes" is not allowed/.test(fails('validate')), 'validate must reject a check that is not in the standard');
 run('rm', `nodes.${iface}.routes[POST /tickets/{ticket_id}/reply].guards.vibes`);
+run('set', `agents.${tri.id}.acts.answer`, 'maybe');
+assert.ok(/"maybe" is not allowed/.test(fails('validate')), 'an agent answers yes, no or unknown');
+run('set', `agents.${tri.id}.acts.answer`, 'yes');
 assert.match(run('validate'), /Passport is valid/);
 ok('one patch file completes the passport, seeds a flow from the scanner, and validate passes');
 
-// 6. render
+// 8. the second check: every statement that cites lines, read against those lines by someone who did not write it
+const ck = run('packets', '--check').match(/Wrote (\d+) check packets? .* holding (\d+) statements/);
+assert.ok(ck && +ck[2] >= 10, 'every statement that cites lines goes into a check packet');
+const asked = fs.readdirSync(pdir).map((f) => { const text = fs.readFileSync(path.join(pdir, f), 'utf8'); assert.ok(/Do not guess/.test(text) && !text.includes(fakeKey), 'a check packet tells the reader not to guess and shows no secret'); return [f.slice(0, -3), Object.keys(JSON.parse(text.slice(text.lastIndexOf('```json') + 7, text.lastIndexOf('```'))).verdicts)]; });
+assert.equal(asked.flatMap(([, ids]) => ids).length, +ck[2]);
+asked.forEach(([name, ids], k) => { const verdicts = Object.fromEntries(ids.map((id) => [id, { verdict: 'supported' }])); if (!k) { verdicts[ids[0]] = { verdict: 'unsupported', note: 'The cited line says nothing about teams.' }; verdicts[ids[1]] = { verdict: 'unclear' }; verdicts.feedbeef00 = { verdict: 'supported' }; } fs.writeFileSync(path.join(rdir, name + '.json'), JSON.stringify({ verdicts })); });
+const told = run('collect');
+assert.ok(new RegExp(`Second check: ${ck[2]} statements cite lines\\. ${+ck[2] - 2} supported, 0 unclear, 1 not supported, 1 not checked\\.`).test(told) && /is unclear and needs a one-sentence note\. Not recorded/.test(told) && /"feedbeef00" is not a statement in this passport/.test(told), `collect records each verdict and refuses the ones it cannot use, got:\n${told}`);
+assert.ok(/the second check did not find this in the lines it cites/.test(run('validate')), 'a statement that was not found in its lines is reported until it is fixed');
+run('set', 'policies.tenancy.answer', 'The tickets table carries no team key.');
+assert.match(run('packets', '--check'), /holding 2 statements/, 'only statements with no verdict are sent again: the one whose verdict was refused, and the one that changed since');
+// with nobody else to ask, the writer answers those two itself, and the map will say so
+for (const f of fs.readdirSync(pdir)) { const text = fs.readFileSync(path.join(pdir, f), 'utf8'); assert.ok(/That is supported when the lines shown are the place it would be/.test(text), 'a check packet says how to judge a statement that something is not there'); const ids = Object.keys(JSON.parse(text.slice(text.lastIndexOf('```json') + 7, text.lastIndexOf('```'))).verdicts); fs.writeFileSync(path.join(rdir, f.slice(0, -3) + '.json'), JSON.stringify({ verdicts: Object.fromEntries(ids.map((id) => [id, { verdict: 'supported' }])) })); }
+assert.match(run('collect', '--self'), /1 not supported, 0 not checked/);
+assert.equal(Object.values(passport().review.verdicts).filter((v) => v.self === true).length, 2, 'a verdict the writer gave to its own statement is marked');
+ok('second check: statements are checked against their cited lines, and a verdict lasts only as long as its statement');
+
+// 9. questions for the owners: what the code cannot say
+assert.match(run('questions'), /No questions for the owners yet/);
+run('add', 'questions', JSON.stringify({ ask: 'Why is the reply sent before it is saved anywhere?', about: iface, at: { path: 'app/main.py', line: 21 } }));
+run('add', 'questions', JSON.stringify({ ask: 'Is there a plan to scope tickets by team?', about: 'no-such-part' }));
+assert.ok(/"no-such-part" is not a node id/.test(fails('validate')), 'a question must be about a real part');
+run('rm', 'questions.1');
+assert.ok(/1 question for the owners, 1 open/.test(run('questions')) && fails('answer', '7', 'No such question'), 'questions are listed with numbers');
+run('answer', '1', 'Replies are kept by SendGrid, not by us.', '--by', 'Ada Example');
+p = passport();
+assert.ok(p.questions[0].answer === 'Replies are kept by SendGrid, not by us.' && p.questions[0].by === 'Ada Example' && /^\d{4}-\d\d-\d\d$/.test(p.questions[0].on), 'an answer is kept with who gave it and when');
+run('add', 'questions', JSON.stringify({ ask: 'Who may read a ticket from another team?' }));
+ok('questions: what the code cannot say is asked of the owners, and an answer is kept with who gave it and when');
+
+// 10. render
 assert.match(run('render', '--offline'), /map\.html/);
 const html = fs.readFileSync(path.join(root, '.r3po/map.html'), 'utf8');
 const md = fs.readFileSync(path.join(root, '.r3po/R3PO.md'), 'utf8');
 const doc = (f) => fs.readFileSync(path.join(root, '.r3po/docs', f), 'utf8');
 assert.ok(/\/tickets\/\{ticket_id\}\/draft/.test(doc('API.md')) && /Signed-in users/.test(doc('API.md')) && /Make draft/.test(doc("API.md")), 'API.md should list routes, access and the buttons that call them');
 assert.ok(/Personal data/.test(doc('DATA.md')) && /How it could scale/.test(doc('ARCHITECTURE.md')) && /uvicorn/.test(doc('SETUP.md')));
-assert.ok(html.startsWith('<!DOCTYPE html>') && html.includes('"r3po":"0.2"') && !html.includes('__R3PO_DATA__') && !html.includes('_hints'));
+assert.ok(html.startsWith('<!DOCTYPE html>') && html.includes('"r3po":"0.3"') && !html.includes('__R3PO_DATA__') && !html.includes('_hints'));
 assert.ok(!html.includes(fakeKey) && !md.includes(fakeKey), 'the secret value must not reach the outputs');
 assert.ok(html.includes('def read_ticket') && html.includes('[redacted]'), 'the map should show the cited source and redact secrets');
 assert.ok(html.includes('Copy prompt') && !html.includes('window.claude'), 'ask copies a prompt and does not call out');
@@ -158,16 +251,34 @@ assert.ok(md.includes('## Checks') && md.includes('## In short') && doc('ARCHITE
 assert.ok(doc('ARCHITECTURE.md').includes('flowchart TB') && doc('ARCHITECTURE.md').includes('sequenceDiagram') && /Carries: to_email, text\./.test(doc('ARCHITECTURE.md')), 'ARCHITECTURE.md draws the parts and each flow, and says what a step carries');
 assert.ok(/Checks seen in each handler/.test(doc('API.md')) && /`ReplyIn`/.test(doc('API.md')) && /Shapes that travel/.test(doc('DATA.md')), 'API.md and DATA.md show what each way in takes and the checks seen');
 assert.ok(html.includes('def send(ticket_id') && html.includes('"carries":["to_email","text"]') && html.includes('Follow a field'), 'the map carries the handler code, what each step carries, and the field trail');
+assert.doesNotThrow(() => new vm.Script([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1]), 'the script in the map must parse');
+assert.ok(/## Agents and model calls/.test(md) && /\| Triage \|.*\| Yes \| Yes \| Yes \|/.test(md) && html.includes('"name":"Triage"') && html.includes('instructions=\\"You sort support tickets'), 'agents are in the overview and in the map, with the lines that tell the model what to do');
+assert.ok(/## What this map did not see/.test(md) && /The scanner read \d+ files of the \d+ it found/.test(md) && /Folders it did not open: \.agents\/worktrees, \.claude\/worktrees/.test(md) && /A second reader compared \d+ of the \d+ statements/.test(md) && /For 2 of them the reader was the writer\./.test(md) && /The code was read, not run/.test(md), 'the overview says what was not read, where the second check stands and what a reading of code cannot see');
+assert.ok(html.includes('"verdict":"unsupported"') && html.includes('The cited line says nothing about teams.') && html.includes('"self":true') && html.includes('"notSeen":['), 'the map shows what the second reader said beside the statement, and when that reader was the writer');
+assert.ok(/## From the owners/.test(md) && /Replies are kept by SendGrid/.test(md) && /## Open questions/.test(md) && /Who may read a ticket from another team\?/.test(md), 'answers from the owners and the questions still open are in the overview');
+assert.ok(/## Who to ask/.test(doc('SETUP.md')) && /Ada Example/.test(doc('SETUP.md')) && /`@helpdesk\/backend`/.test(doc('SETUP.md')) && /## Set up for agents/.test(doc('SETUP.md')), 'SETUP.md says who to ask and what is set up for agents');
 // a passport written with the version before still opens, and is saved as the current one
 fs.writeFileSync(path.join(root, '.r3po/passport.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(root, '.r3po/passport.json'), 'utf8')), r3po: '0.1' }));
 assert.match(run('validate'), /Passport is valid/);
 run('set', 'repo.status', 'internal');
-assert.equal(JSON.parse(fs.readFileSync(path.join(root, '.r3po/passport.json'), 'utf8')).r3po, '0.2');
+assert.equal(JSON.parse(fs.readFileSync(path.join(root, '.r3po/passport.json'), 'utf8')).r3po, '0.3');
 p = JSON.parse(fs.readFileSync(path.join(root, '.r3po/passport.json'), 'utf8'));
 assert.equal(p.policies.tenancy.model, 'multi-tenant');
 ok('render writes a self-contained map.html and five documents, with no scanner hints and no secret');
 
-// 7. init
+// 11. stale: has the code moved on since the map was read?
+assert.match(run('stale'), /The map is up to date/);
+fs.appendFileSync(path.join(root, 'app/services/notify.py'), '\n# retry later\n'); write('jobs/nightly.py', 'def run():\n    return 1\n');
+const moved = fails('stale');
+assert.ok(moved && /2 files differ/.test(moved) && /Parts with changed files \(1 of/.test(moved) && new RegExp(`flows\\.${seed.id}\\.steps\\.\\d\\s+app/services/notify\\.py`).test(moved) && /Code files in no part \(1\): jobs\/nightly\.py/.test(moved), `stale names the parts and statements a change touches, and exits with 1, got:\n${moved}`);
+assert.match(run('render', '--offline'), /2 files differ from commit/);
+assert.ok(read('.r3po/map.html').includes('"stale":{"from":') && /The code has changed since this map was read/.test(read('.r3po/R3PO.md')), 'a map rendered after the code moved on says so');
+git('add', '-A'); git('commit', '-q', '-m', 'Retry later');
+assert.match(run('stale', '--done'), /Recorded: the map matches commit/);
+assert.match(run('stale'), /The map is up to date/);
+ok('stale: says which parts and statements a change touches, and the map says when the code has moved on');
+
+// 12. init
 run('init', '--agent', 'all');
 for (const d of ['.claude/skills/r3po', '.agents/skills/r3po']) for (const f of ['SKILL.md', 'scripts/r3po.mjs', 'assets/viewer.html', 'references/policies.md']) assert.ok(fs.existsSync(path.join(root, d, f)), `${d}/${f} should be installed`);
 assert.match(execFileSync('node', [path.join(root, '.agents/skills/r3po/scripts/r3po.mjs'), 'status', '--root', root], { encoding: 'utf8' }), /Nothing left to fill in/);
