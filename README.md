@@ -51,9 +51,9 @@ All of it lands in `.r3po/`. The HTML is not hand-written. A fixed viewer is fil
 
 The map is one file. It opens from disk with a double-click, and nothing has to be served. By default it loads three.js r128 from cdnjs. `render --offline` inlines the library, which adds about 600 KB. That file asks the network for nothing: it needs a browser and no more, and it uses the reader's own fonts.
 
-A finished one is in [`examples/taxonomy`](examples/taxonomy): a map of [shadcn-ui/taxonomy](https://github.com/shadcn-ui/taxonomy), the screenshot above. Open `examples/taxonomy/map.html` if you want to click around before pointing this at your own code. The patch that completed that passport is [`example-patch.json`](skill/r3po/references/example-patch.json).
+A finished one is in [`examples/taxonomy`](examples/taxonomy): a map of [shadcn-ui/taxonomy](https://github.com/shadcn-ui/taxonomy), the screenshot above. Open `examples/taxonomy/map.html` if you want to click around before pointing this at your own code. It is a real app, and the one problem the map found in it is on the first screen. The one patch that turns a fresh draft of that repo into that passport is [`example-patch.json`](skill/r3po/references/example-patch.json).
 
-A second one is in [`examples/fieldnotes`](examples/fieldnotes): the benchmark's made-up app. It has what the first one predates: tours that show their code, an agent that answers yes to all three questions, questions for the owners, and a second reader's verdict under each statement.
+A second one is in [`examples/fieldnotes`](examples/fieldnotes): the benchmark's made-up app. It has what Taxonomy has none of: an agent that answers yes to all three questions, data that belongs to teams, and people to ask, read from the commit history.
 
 ## Who does what
 
@@ -131,7 +131,7 @@ Links from a button to a route, and from a function to its callers, are pattern 
 
 Scaling notes are read off the code. Nothing here sent traffic at a server.
 
-The checks seen in a handler are signs on a line: a call to a session helper, a `.parse(`, a signature being verified. Middleware and wrappers in other files are not followed, and a handler is followed one call deep. Shapes are read from zod, valibot, yup, joi, typebox, superstruct and Convex validators, and from pydantic models, serializers and typed dicts.
+The checks seen in a handler are signs on a line: a call to a session helper, a `.parse(`, a signature being verified. A check is also looked for in the functions of the same file that the handler calls. Middleware and wrappers in other files are not followed, and a handler is followed one call deep. Shapes are read from zod, valibot, yup, joi, typebox, superstruct and Convex validators, and from pydantic models, serializers and typed dicts.
 
 Agents and tools are read by shape, in JavaScript, TypeScript and Python: the Claude Agent SDK, OpenAI Agents, the Vercel AI SDK, LangChain, MCP servers, Mastra, Pydantic AI, CrewAI and Google ADK. An agent set up in YAML, or put together at runtime, is not seen.
 

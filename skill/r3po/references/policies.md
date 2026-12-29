@@ -75,8 +75,8 @@ Look at: the auth library and its config, middleware, the login route, how each 
 
 `brief policy auth` prints every way in and the line where each check was seen in its handler. Read it like this:
 
-- A number is a line to open. Confirm it is the check before you rely on it.
-- A dash means the check is not in the handler's own lines. Look in middleware, in a wrapper and in the framework's settings before you call the route open.
+- A number is a line to open. Confirm it is the check before you rely on it: a line that reads the session is a check only when something turns the caller away for having none.
+- A dash means the check is not in the handler's own lines, nor in a function of the same file that it calls. Look in middleware, in a wrapper in another file and in the framework's settings before you call the route open.
 - The ways in listed under "Stand out from their peers" lack a check that most similar ways in have. Open those first. Sign-in pages, callbacks, health checks and webhooks are left out of that comparison, because they have no session by nature. They are still in the table, and still yours to judge.
 
 | What you find | level | answer template |

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ignoredDir, IGNORE_DIRS, LANGS, CODE_LANGS, PACKAGES, FILE_TECH, LOCKFILES, SIGNALS, AI_COAUTHOR, NO_CALLER } from './catalog.mjs';
 import { readAgents, agentFiles } from './agents.mjs';
-import { actionsOf, importedNames, importedNamesPy, tablesOf, shapesOf, inlineShape, buildReferences, lineAt, bodyOf, handlerSpans, guardsIn, fileGuards, takesOf, callsOf, packageBindings, usesIn } from './trace.mjs';
+import { actionsOf, importedNames, importedNamesPy, tablesOf, shapesOf, inlineShape, buildReferences, lineAt, bodyOf, handlerSpans, withLocalCalls, guardsIn, fileGuards, takesOf, callsOf, packageBindings, usesIn } from './trace.mjs';
 
 const MAX_FILE_BYTES = 400_000;
 const MAX_FILES = 6000;
@@ -351,6 +351,7 @@ export function scan(rootArg, { people = true } = {}) {
       if (idx == null || !text) continue;
       try {
         const spans = handlerSpans(text, idx, f.lang, how);
+        const near = withLocalCalls(text, spans); // the handler, and the helpers it calls in its own file
         const calls = callsOf(text, spans, { known, imported }).filter((c) => c.file !== f.path);
         for (const c of calls) {
           // what the called function reaches, read from its own body
@@ -360,10 +361,10 @@ export function scan(rootArg, { people = true } = {}) {
         }
         if (calls.length) r.calls = calls;
         // on a tool's own first line, the helper that declares it comes from an AI kit. That is the declaration, not a call to a model.
-        const reach = usesIn(text, spans, bindingsOf(f.path), imported, bindingsOf, new Set(calls.flatMap((c) => [c.target, c.through]))).filter((u) => r.method !== 'TOOL' || u.line !== r.line); if (reach.length) r.uses = reach;
+        const reach = usesIn(text, near, bindingsOf(f.path), imported, bindingsOf, new Set(calls.flatMap((c) => [c.target, c.through]))).filter((u) => r.method !== 'TOOL' || u.line !== r.line); if (reach.length) r.uses = reach;
         for (const c of calls) delete c.through;
         if (NO_CALLER.includes(r.method)) continue; // a command or a tool has no caller to check and no request to shape
-        const guards = guardsIn(text, spans);
+        const guards = guardsIn(text, near);
         for (const g of shared) if (g.idx < idx && !guards[g.id]) guards[g.id] = g.line;
         if (Object.keys(guards).length) r.guards = guards;
         const named = takesOf(text, spans, shapeHome);

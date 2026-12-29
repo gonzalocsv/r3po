@@ -123,7 +123,7 @@ export function coverageLines(p) {
   if ((c.skipped || []).length) out.push(`Folders it did not open: ${c.skipped.slice(0, 12).join(', ')}${c.skipped.length > 12 ? `, and ${c.skipped.length - 12} more` : ''}.`);
   if (c.capped) out.push('The scan stopped at its limit of files. The rest of the repo is not in this map.');
   const loose = c.read - (p.nodes || []).reduce((a, x) => a + (x.fileCount || 0), 0);
-  if (loose > 0) out.push(`${n(loose, 'file that was read is', 'files that were read are')} in no part of the map, because a part was removed after the scan.`);
+  if (loose > 0) out.push(`${n(loose, 'file that was read is', 'files that were read are')} in no part of the map: the draft put them in none, as it does with written content, or their part was removed afterwards.`);
   return out;
 }
 /** One sentence on where the second check stands. */
@@ -193,7 +193,7 @@ export function buildDocs(passport, { review = null, stale = null } = {}) {
     if (!groups.length) L.push('No routes, commands or other ways in were found in this repo.', '');
     for (const n of groups) { L.push(`## ${n.name}`, '', n.summary, '', '| Method | Path | Who may call it | Takes | What it does | Set off by | Defined in |', '|---|---|---|---|---|---|---|'); for (const x of n.routes.filter((y) => y.method !== 'PAGE')) L.push(`| ${x.method} | ${code(x.path)} | ${ACCESS[x.access || 'unknown']} | ${x.takes ? code(x.takes) : ''} | ${cell(x.note || '')} | ${cell(callers(n, x).join(', '))} | ${x.file ? at({ path: x.file, line: x.line }) : ''} |`); L.push(''); }
     const read = p.nodes.flatMap((n) => (n.routes || []).filter((x) => WAY(x) && x.line));
-    if (read.length) { L.push('## Checks seen in each handler', '', 'Read from each handler\'s own lines. A number is the line where a sign of that check was seen. A dash means it was not seen there: the check can still sit in middleware, a wrapper in another file or a framework setting.', '', `| Way in | ${S.guards.map((g) => g.name).join(' | ')} |`, `|---|${S.guards.map(() => '---').join('|')}|`); for (const x of read) L.push(`| ${code(x.method + ' ' + x.path)} | ${S.guards.map((g) => x.guards?.[g.id] ?? '–').join(' | ')} |`); L.push(''); }
+    if (read.length) { L.push('## Checks seen in each handler', '', 'Read from each handler\'s own lines and the functions of its file that it calls. A number is the line where a sign of that check was seen. A dash means it was not seen there: the check can still sit in middleware, a wrapper in another file or a framework setting.', '', `| Way in | ${S.guards.map((g) => g.name).join(' | ')} |`, `|---|${S.guards.map(() => '---').join('|')}|`); for (const x of read) L.push(`| ${code(x.method + ' ' + x.path)} | ${S.guards.map((g) => x.guards?.[g.id] ?? '–').join(' | ')} |`); L.push(''); }
     const pages = p.nodes.flatMap((n) => (n.routes || []).filter((x) => x.method === 'PAGE').map((x) => ({ ...x, part: n.name })));
     if (pages.length) { L.push('## Screens', '', '| URL | Part | File |', '|---|---|---|'); for (const x of pages) L.push(`| ${code(x.path)} | ${x.part} | ${x.file ? code(x.file) : ''} |`); L.push(''); }
     const acts = p.nodes.flatMap((n) => (n.actions || []).map((a) => ({ ...a, part: n.name })));

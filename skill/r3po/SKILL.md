@@ -105,11 +105,11 @@ Open the first two or three files it lists. Do not read every file. Then write:
 - `summary`: one or two plain sentences, 360 characters or fewer. What it does and why it exists. Rules and examples are in `references/writing-guide.md`.
 - `tags`: confirm or remove the guessed tags. Allowed: `pii`, `sensitive`, `auth`, `tenant`, `secrets`, `ai`, `public`, `payments`. Meanings are in `references/passport-spec.md`.
 - `data`: short names of the data this part handles, such as `["email", "post content"]`. Empty if none.
-- `does`: two to five short statements of what the code does. Each starts with a verb and names something real: "Stops free users at 3 posts". 140 characters or fewer each.
+- `does`: two to five short statements of what the code does. Each starts with a verb and names something real: "Stops free users at 3 posts". 140 characters or fewer each, which is about 20 words.
 
 `brief <node-id>` also prints what the scanner found inside the part. Check each list against the code you opened:
 
-- **Routes.** Every way in, with its method and path, the line its handler starts at, the shape it takes, the checks seen in the handler and what the handler calls. These are read from the handler's own lines, so they are leads. You set who may call each one in step 6.
+- **Routes.** Every way in, with its method and path, the line its handler starts at, the shape it takes, the checks seen in the handler and what the handler calls. These are read from the handler's own lines, and the checks also from the functions of its file that it calls, so they are leads. You set who may call each one in step 6.
 - **Buttons and forms.** Each control, the handler it runs, and what the handler calls. The scanner writes a mechanical sentence for each. Rewrite `label` or `does` when they are wrong or unclear, and remove entries that are not real controls. Addressing: `nodes.<id>.actions[<label>].does`.
 - **Tables.** Each table with its fields. `*` marks a field guessed to be personal data and `!` one guessed to be a credential. Correct the guesses by setting `personal` or `secret` on the field: `nodes.<id>.tables[User].fields[nickname].personal true`.
 - **Shapes.** What a request or a form must look like: a zod object, a pydantic model, a serializer. A table is data at rest, a shape is data on the move. Same marks, same way to correct them: `nodes.<id>.shapes[LoginInput].fields[nickname].personal true`.

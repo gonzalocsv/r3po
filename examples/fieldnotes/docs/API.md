@@ -27,7 +27,7 @@ Answers questions about a team's notes using an OpenAI agent. It can search the 
 
 ## Checks seen in each handler
 
-Read from each handler's own lines. A number is the line where a sign of that check was seen. A dash means it was not seen there: the check can still sit in middleware, a wrapper in another file or a framework setting.
+Read from each handler's own lines and the functions of its file that it calls. A number is the line where a sign of that check was seen. A dash means it was not seen there: the check can still sit in middleware, a wrapper in another file or a framework setting.
 
 | Way in | Sign-in check | Role check | Tenant scope | Input check | Rate limit | Signature check |
 |---|---|---|---|---|---|---|

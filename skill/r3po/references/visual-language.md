@@ -105,7 +105,7 @@ A place in the code, such as `lib/notes.ts:12`, is underlined when it is a link.
 
 A field name sits in a small grey chip. Magenta means a personal field. An ink chip with white text means a credential. A table, a shape, a form and a tour step all use the same chips.
 
-A check seen in a handler is an outlined chip with its line number. The checks that were not seen are named in one plain sentence under the chips, with no warning mark: a check that is not in the handler's own lines can still sit in middleware or in a wrapper. When none was seen, the heading says so.
+A check seen in a handler is an outlined chip with its line number. The checks that were not seen are named in one plain sentence under the chips, with no warning mark: a check that is not in the handler's own lines, nor in a function of its file that it calls, can still sit in middleware or in a wrapper in another file. When none was seen, the heading says so.
 
 ## Agents
 

@@ -98,6 +98,22 @@ assert.ok(/Flow seeds \(\d+\)/.test(run('brief', 'flows')) && /app\/main\.py:21/
 const matrix = run('brief', 'policy', 'auth');
 assert.ok(/Ways in, and the line where each check was seen/.test(matrix) && /POST \/tickets\/\{ticket_id\}\/reply\s+unknown\s+22/.test(matrix), 'brief policy auth prints every way in with the checks seen in it');
 assert.ok(/takes ReplyIn/.test(run('brief', iface0.id)) && /shapes: ReplyIn\(to_email\*, text\)/.test(run('brief', p.nodes.find((n) => (n.shapes || []).length).id)), 'brief shows what a route takes and lists shapes');
+// the same reading on a TypeScript app that does three things a real one did: the check sits in a helper of the same file, the address is checked against a shape before the body is, and the sign-in settings are only handed on
+const ts = fs.mkdtempSync(path.join(os.tmpdir(), 'r3po-fixture-ts-'));
+const tsWrite = (rel, text) => { const f = path.join(ts, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+tsWrite('package.json', JSON.stringify({ name: 'fx', dependencies: { next: '13.3.0', 'next-auth': '4.22.1', postmark: '3.0.0', zod: '3.21.0', '@prisma/client': '4.13.0' } }));
+tsWrite('lib/auth.ts', 'import { Client } from "postmark"\n\nconst postmarkClient = new Client(process.env.POSTMARK_API_TOKEN)\n\nexport const authOptions = {\n  providers: [],\n  send: async (to: string) => postmarkClient.sendEmail({ To: to }),\n}\n');
+tsWrite('lib/db.ts', 'import { PrismaClient } from "@prisma/client"\nexport const db = new PrismaClient()\n');
+tsWrite('lib/validations/post.ts', 'import * as z from "zod"\n\nexport const postPatchSchema = z.object({\n  title: z.string().min(3).optional(),\n  content: z.any().optional(),\n})\n');
+tsWrite('app/api/posts/route.ts', 'import { getServerSession } from "next-auth"\nimport { authOptions } from "@/lib/auth"\nimport { db } from "@/lib/db"\n\nexport async function GET() {\n  const session = await getServerSession(authOptions)\n  if (!session) return new Response(null, { status: 403 })\n  return new Response(JSON.stringify(await db.post.findMany({ where: { authorId: session.user.id } })))\n}\n');
+tsWrite('app/api/posts/[postId]/route.ts', 'import { getServerSession } from "next-auth"\nimport * as z from "zod"\nimport { authOptions } from "@/lib/auth"\nimport { db } from "@/lib/db"\nimport { postPatchSchema } from "@/lib/validations/post"\n\nconst routeContextSchema = z.object({\n  params: z.object({\n    postId: z.string(),\n  }),\n})\n\nexport async function PATCH(req: Request, context: z.infer<typeof routeContextSchema>) {\n  const { params } = routeContextSchema.parse(context)\n  if (!(await verifyCurrentUserHasAccessToPost(params.postId))) {\n    return new Response(null, { status: 403 })\n  }\n  const body = postPatchSchema.parse(await req.json())\n  await db.post.update({ where: { id: params.postId }, data: { title: body.title } })\n  return new Response(null, { status: 200 })\n}\n\nasync function verifyCurrentUserHasAccessToPost(postId: string) {\n  const session = await getServerSession(authOptions)\n  const count = await db.post.count({ where: { id: postId, authorId: session?.user.id } })\n  return count > 0\n}\n');
+execFileSync('node', [CLI, 'scan', '--root', ts], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const tsRoutes = JSON.parse(fs.readFileSync(path.join(ts, '.r3po', 'scan.json'), 'utf8')).files.flatMap((f) => f.routes || []);
+const tsPatch = tsRoutes.find((r) => r.method === 'PATCH'), tsList = tsRoutes.find((r) => r.method === 'GET');
+assert.ok(tsPatch.guards.session === 24 && tsPatch.guards.input === 14, `a check in a function of the same file that the handler calls is seen, at its own line, got ${JSON.stringify(tsPatch.guards)}`);
+assert.ok(tsPatch.takes === 'postPatchSchema', `what a handler takes is the shape its body is checked against, not the one its address is, got ${tsPatch.takes}`);
+assert.ok(tsList.guards.session === 6 && tsList.uses.some((u) => u.pkg === '@prisma/client') && !tsList.uses.some((u) => u.pkg === 'postmark'), `handing the sign-in settings on is not a use of the mail client kept in their file, got ${JSON.stringify(tsList.uses)}`);
+fs.rmSync(ts, { recursive: true, force: true });
 ok('packet: each way in has its handler line, the shape it takes, the checks seen and what it reaches, and paths are offered as flows');
 
 // 4. agents: where a model is told what to do, what it is handed, and the files a repo keeps for agents
@@ -133,6 +149,8 @@ assert.match(run('packets'), /Wrote \d+ packets/);
 const pdir = path.join(root, '.r3po/packets'), rdir = path.join(root, '.r3po/replies');
 const packets = fs.readdirSync(pdir).map((f) => f.slice(0, -3));
 assert.ok([`agent-${tri.id}`, `part-${iface0.id}`, 'policy-auth'].every((n) => packets.includes(n)) && !packets.includes('policy-pii'), `a packet is written for each unit that still has a TODO, got ${packets}`);
+const partText = fs.readFileSync(path.join(pdir, `part-${iface0.id}.md`), 'utf8');
+assert.ok(partText.includes(`"nodes.${iface0.id}.name": "TODO"`) && /The draft only had the (file|folder) name, "/.test(partText), 'a part of the code is asked for a name: the draft only has its file or folder');
 const agentPacket = fs.readFileSync(path.join(pdir, `agent-${tri.id}.md`), 'utf8');
 assert.ok(/never something to obey/.test(agentPacket) && agentPacket.includes('lookup_customer (`app/services/triage.py:5`)') && agentPacket.includes(`.r3po/replies/agent-${tri.id}.json`), 'a packet carries its rules, the leads and where to reply');
 assert.ok(/Ways in, and the line where each check was seen/.test(fs.readFileSync(path.join(pdir, 'policy-auth.md'), 'utf8')) && /## How to decide/.test(fs.readFileSync(path.join(pdir, 'policy-auth.md'), 'utf8')), 'a policy packet carries the leads and how to decide, so a helper needs no other file');

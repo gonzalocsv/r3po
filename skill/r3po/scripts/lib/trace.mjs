@@ -246,7 +246,18 @@ export function handlerSpans(text, idx, lang, how) {
   if (how === 'call') for (const m of [...text.slice(main.start, main.end).matchAll(/[,(]\s*([A-Za-z_$][\w$]*)\s*(?=[,)])/g)].slice(0, 4)) { const body = bodyOf(text, m[1]); const at = body.length > 20 ? text.indexOf(body) : -1; if (at >= 0) out.push({ start: at, end: at + body.length }); }
   return out;
 }
-/** Checks the handler's own lines show: { session: 14, input: 16 }. The number is the line of the first sign of each. */
+/** A handler's spans, then the functions of the same file that it calls: a check, or the query itself, often sits in a small helper next to the handler. One call deep. */
+export function withLocalCalls(text, spans) {
+  const out = [...spans]; const seen = new Set();
+  for (const s of spans) for (const m of text.slice(s.start, s.end).matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/g)) {
+    if (out.length >= spans.length + 4) return out;
+    if (seen.has(m[1]) || SKIP_CALL.has(m[1])) continue; seen.add(m[1]);
+    const body = bodyOf(text, m[1]); const at = body.length > 10 ? text.indexOf(body) : -1;
+    if (at >= 0 && !out.some((x) => at >= x.start && at < x.end)) out.push({ start: at, end: at + body.length });
+  }
+  return out;
+}
+/** Checks the given lines show: { session: 14, input: 16 }. The number is the line of the first sign of each. */
 export function guardsIn(text, spans) {
   const out = {};
   for (const [id, re] of Object.entries(GUARD_SIGNALS)) for (const s of spans) { const m = re.exec(text.slice(s.start, s.end)); if (m) { out[id] = lineAt(text, s.start + m.index); break; } }
@@ -259,14 +270,23 @@ export function fileGuards(text, lang) {
   else for (const m of text.matchAll(/\b(?:app|router|api|server|route|routes)\.use\(\s*([^'"`\s][^\n]{0,200})/g)) take(m[1], m.index);
   return out;
 }
-/** The named shape a handler takes: the first known shape its text mentions, preferring one that is parsed or validated there. */
+/**
+ * The named shape a handler takes: the first known shape its text mentions, preferring one that is parsed or validated there.
+ * A shape checked against the route's own address (its params or query) says where, not what, so one checked against the body wins over it.
+ */
 export function takesOf(text, spans, known) {
-  let first = null;
+  let first = null, where = null;
   for (const s of spans) {
     const seg = text.slice(s.start, s.end).replace(/response_model\s*=\s*[\w.[\]]+|->\s*[\w.[\]]+/g, (x) => ' '.repeat(x.length));
-    for (const m of seg.matchAll(/[A-Za-z_$][\w$]*/g)) { if (!known.has(m[0])) continue; if (/^\s*(?:\(\s*\))?\s*\.(?:safeParse|parse|validate|load|model_validate)|^\s*\(\s*data\s*=/.test(seg.slice(m.index + m[0].length, m.index + m[0].length + 40))) return m[0]; first ||= m[0]; }
+    for (const m of seg.matchAll(/[A-Za-z_$][\w$]*/g)) {
+      if (!known.has(m[0])) continue;
+      const checked = /^\s*(?:\(\s*\))?\s*\.(?:safeParse|parse|validate|load|model_validate)\w*(?:\(\s*([\w$.]*))?|^\s*\(\s*data\s*=/.exec(seg.slice(m.index + m[0].length, m.index + m[0].length + 60));
+      if (!checked) { first ||= m[0]; continue; }
+      if (!/^(?:context|ctx|params|props|query|searchParams)\b|\.(?:params|query|searchParams|args)$/.test(checked[1] || '')) return m[0];
+      where ||= m[0];
+    }
   }
-  return first;
+  return where || first;
 }
 const localsOf = (text) => new Set([...text.matchAll(/(?:^|\n)\s*(?:export\s+)?(?:async\s+)?(?:function\s+|(?:const|let|var)\s+|def\s+|func\s+)([A-Za-z_$][\w$]*)/g)].map((m) => m[1]));
 /** What a handler calls: functions defined in other files, and outside hosts. ctx is { imported, known }. */
@@ -306,7 +326,16 @@ export function usesIn(text, spans, bindings, imported, bindingsOfFile, skip) {
   const first = (names) => { const re = new RegExp('(?<![\\w$.])(?:' + names.map(esc).join('|') + ')(?![\\w$])'); for (const s of spans) { const m = re.exec(text.slice(s.start, s.end)); if (m) return lineAt(text, s.start + m.index); } return 0; };
   for (const [pkg, names] of bindings) { const line = first([...names]); if (line) out.push({ pkg, line }); }
   // `skip` holds the functions already followed on their own, so they are not counted a second time here
-  for (const [name, file] of imported || []) { if (skip?.has(name)) continue; const far = bindingsOfFile(file); if (!far.size) continue; const line = first([name]); if (line) for (const pkg of far.keys()) if (!out.some((u) => u.pkg === pkg)) out.push({ pkg, line, via: file }); }
+  // Called or read from: `db.post.count(`, `sendMail(`, a tagged sql template. A name that is only handed on does not count.
+  const firstUsed = (name) => { const re = new RegExp('(?<![\\w$.])' + esc(name) + '(?=\\s*(?:\\?\\.|[.(\\[`]))'); for (const s of spans) { const m = re.exec(text.slice(s.start, s.end)); if (m) return lineAt(text, s.start + m.index); } return 0; };
+  for (const [name, file] of imported || []) {
+    if (skip?.has(name)) continue; const far = bindingsOfFile(file); if (!far.size) continue;
+    // When the name is the client itself (`db`, `stripe`), any mention of it counts, for that package alone. Any other name from a file that holds a client
+    // counts only where it is used: getServerSession(authOptions) does not send the mail that authOptions knows how to send.
+    const own = [...far].filter(([, names]) => names.has(name)).map(([pkg]) => pkg);
+    const line = own.length ? first([name]) : firstUsed(name);
+    if (line) for (const pkg of own.length ? own : far.keys()) if (!out.some((u) => u.pkg === pkg)) out.push({ pkg, line, via: file });
+  }
   return out;
 }
 /** Names a Python file imports from other files in the repo: local name -> resolved file path. */

@@ -18,7 +18,7 @@ export const STANDARD = {
   linkKinds: ['calls', 'renders', 'reads', 'writes', 'reads-writes', 'sends', 'authenticates', 'triggers', 'configures', 'tests'],
   levels: ['ok', 'attention', 'risk', 'unknown', 'na'],
   access: ['public', 'signed-in', 'role', 'key', 'unknown'],
-  // What a handler's own lines show. The scanner records the line where it saw each one. Absent means "not seen here", not "missing".
+  // What a handler's own lines show, and those of the functions in its file that it calls. The scanner records the line where it saw each one. Absent means "not seen here", not "missing".
   guards: [
     { id: 'session', name: 'Sign-in check', question: 'Does it find out who is calling?' },
     { id: 'role', name: 'Role check', question: 'Does it check a role or permission?' },
@@ -39,7 +39,7 @@ export const STANDARD = {
   limits: [
     'The code was read, not run. Nothing here was watched happening.',
     'A handler is followed one call deep. What happens further down is in a tour only when the writer followed it by hand.',
-    'A check is looked for in the handler\'s own lines. One that sits in middleware, a wrapper or a framework setting shows as not seen here.',
+    'A check is looked for in the handler\'s own lines and in the functions of the same file that it calls. One that sits in middleware, a wrapper in another file or a framework setting shows as not seen here.',
     'A field is followed by its name. A field that is renamed on the way is lost.',
     'Agents, tools and prompts are found by their shape in the code. One that is put together while the program runs is not found.',
   ],

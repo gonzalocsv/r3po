@@ -105,7 +105,7 @@ Each symbol in `files[].symbols` may carry `uses` (how many other files use it) 
 
 Set it with `access <node-id> "<METHOD path>" <access> [note]`, or `"*"` for every route on the node.
 
-The scanner reads each handler's own lines and fills the rest:
+The scanner reads each handler's own lines and fills the rest. For `guards`, and for the stores and outside services in `triggers`, it also reads the functions of the same file that the handler calls, one call deep:
 
 | Field | Meaning |
 |---|---|
@@ -125,7 +125,7 @@ The scanner reads each handler's own lines and fills the rest:
 | `limit` | Does it limit how often it can be called? |
 | `signature` | Does it verify a signature on the request? |
 
-A guard is a sign on one line, not proof. A missing guard means the sign is not in the handler's own lines: the check can still sit in middleware, in a wrapper in another file or in a framework setting. `access` is your answer after you looked. `guards` is where the scanner looked. Remove a guard that is wrong: `rm "nodes.int-api.routes[POST /api/posts].guards.session"`.
+A guard is a sign on one line, not proof. A line that reads the session is a check only when something turns the caller away for having none, so open the line before you rely on it. A missing guard means the sign is not in the handler's own lines, nor in a function of its file that it calls: the check can still sit in middleware, in a wrapper in another file or in a framework setting. `access` is your answer after you looked. `guards` is where the scanner looked. Remove a guard that is wrong: `rm "nodes.int-api.routes[POST /api/posts].guards.session"`.
 
 ### actions
 

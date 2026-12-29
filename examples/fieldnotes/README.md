@@ -11,7 +11,7 @@ Open [`map.html`](map.html) in a browser. It is one file and it opens from disk:
 | [`docs/`](docs/) | Architecture, API, data, setup. Also rendered |
 | [`map.html`](map.html) | The same content, as the 3D model |
 
-This one was made with standard 0.3, so it has what the [Taxonomy example](../taxonomy) predates.
+Like the [Taxonomy example](../taxonomy), it was made with standard 0.3. That one is a real app. This one is made up, so it can show what Taxonomy does not have: agents, teams, and who to ask. A map of someone else's project should not copy the names in its commit history, and that one does not.
 
 - **Tours** show the lines of code at each step, and the fields carried to it. Start with "Ask the assistant".
 - **Agents** lists the assistant, the plain call that writes summaries, and their tools, with three questions asked of each. The assistant answers yes to all three.

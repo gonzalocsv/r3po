@@ -90,9 +90,9 @@ function guideOf(id) {
 
 function partPacket(p, n, brief, file, cite, middleware) {
   const at = `nodes.${n.id}`; const ways = (n.routes || []).filter((r) => !NO_CALLER.includes(r.method)); const does = (n.does || []).length > 0;
-  // a draft name that is only a file name is not a name yet
-  const fileName = /\.\w{1,5}$/.test(n.name || '');
-  const set = { [`${at}.name`]: fileName ? 'TODO' : n.name, [`${at}.summary`]: 'TODO', ...(does ? { [`${at}.does`]: ['TODO', 'TODO'] } : {}), [`${at}.tags`]: n.tags || [], [`${at}.data`]: n.data || [] };
+  // A part of the code is drafted with the name of its file or its folder, which is not a name yet. A store or an outside service starts with its product name.
+  const fileName = /\.\w{1,5}$/.test(n.name || ''); const guessed = fileName || !['datastore', 'external'].includes(n.kind);
+  const set = { [`${at}.name`]: guessed ? 'TODO' : n.name, [`${at}.summary`]: 'TODO', ...(does ? { [`${at}.does`]: ['TODO', 'TODO'] } : {}), [`${at}.tags`]: n.tags || [], [`${at}.data`]: n.data || [] };
   for (const r of ways) set[`${at}.routes[${r.method} ${r.path}].access`] = r.access || 'unknown';
   // the example of a correction is one of the part's own fields
   const held = [['tables', n.tables], ['shapes', n.shapes]].flatMap(([k, list]) => (list || []).flatMap((t) => (t.fields || []).map((f) => ({ k, t: t.name, f }))));
@@ -105,9 +105,9 @@ function partPacket(p, n, brief, file, cite, middleware) {
     ...(middleware ? [middleware.length ? `Files that can check many ways in at once. Open them before you call one \`public\`: ${middleware.join(', ')}` : 'No file named middleware was seen in the repo.', ''] : [])] : [];
   // a packet is done by reading and writing: the lines of a brief that name a command to run are left out
   return [...head(`describe the part "${n.name}"`, p.repo.name, shownWays.length ? 'ways' : 'files'), '## The part', '', '```', brief.trim().split('\n').filter((l) => !/^\s*Details: /.test(l)).join('\n'), '```', '', ...waysIn, '## What to write', '',
-    `- \`name\`: 32 characters or fewer. A noun phrase a teammate would use: "REST API", not "Api".${fileName ? ` The draft only had the file name, "${n.name}".` : ''}`,
+    `- \`name\`: 32 characters or fewer. A noun phrase a teammate would use: "REST API", not "Api".${guessed ? ` The draft only had the ${fileName ? 'file' : 'folder'} name, "${n.name}".` : ''}`,
     '- `summary`: one or two plain sentences, 360 characters or fewer. What it does and why it exists.',
-    ...(does ? ['- `does`: two to five short statements. Each starts with a verb and names something real: "Stops free users at 3 posts". 140 characters or fewer each.'] : []),
+    ...(does ? ['- `does`: two to five short statements. Each starts with a verb and names something real: "Stops free users at 3 posts". 140 characters or fewer each, which is about 20 words.'] : []),
     `- \`tags\`: the ones listed are guesses. Remove a wrong one and add a true one. ${STANDARD.tags.map((t) => `\`${t}\`: ${STANDARD.tagUse[t]}`).join('. ')}.`,
     '- `data`: short names of the data this part handles, such as ["email", "post content"]. Empty if none.',
     ...(ways.length ? ['- `access`, for each way in: who may call it. Decide from the lines of its handler:',
@@ -234,7 +234,7 @@ export function checkPackets(p, root, { replyFile }) {
   for (const c of todo) { const size = c.cites.reduce((n, x) => n + x.text.split('\n').length, 0); const last = groups.at(-1); if (last && last.list.length < 8 && last.size + size <= 240) { last.list.push(c); last.size += size; } else groups.push({ list: [c], size }); }
   return groups.map((g, i) => {
     const name = `check-${i + 1}`;
-    const text = [`# Packet: check ${g.list.length} statement${g.list.length > 1 ? 's' : ''} against the lines they cite`, '', `You are a second reader for a map of the "${p.repo.name}" repository. You did not write these statements. For each one, read the lines shown under it and decide whether those lines support it.`, '',
+    const text = [`# Packet ${name}: ${g.list.length} statement${g.list.length > 1 ? 's' : ''} to check against the lines ${g.list.length > 1 ? 'they cite' : 'it cites'}`, '', `You are a second reader for a map of the "${p.repo.name}" repository. You did not write these statements. For each one, read the lines shown under it and decide whether those lines support it.`, '',
       '- `supported`: the lines show what the statement says.', '- `unsupported`: the lines show something else, or contradict it.', '- `unclear`: the lines are not enough to tell. Open the file if you need more. If you still cannot tell, say unclear. Do not guess.', '',
       'Judge the statement against the lines. A line marked "The writer adds" is background: you need not find all of it in the lines, but if the lines contradict it, the verdict is unsupported.', '',
       'Some statements say that something is not there, such as "no sign-in check in this handler". That is supported when the lines shown are the place it would be, and it is not in them. When it could be somewhere else, the verdict is unclear, and the note says where to look.', '',

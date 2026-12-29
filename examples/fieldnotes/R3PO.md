@@ -82,7 +82,7 @@ What the code could not say. Nobody has answered these yet.
 - A second reader compared 56 of the 56 statements that cite lines with those lines: 56 supported, 0 unclear, 0 not supported.
 - The code was read, not run. Nothing here was watched happening.
 - A handler is followed one call deep. What happens further down is in a tour only when the writer followed it by hand.
-- A check is looked for in the handler's own lines. One that sits in middleware, a wrapper or a framework setting shows as not seen here.
+- A check is looked for in the handler's own lines and in the functions of the same file that it calls. One that sits in middleware, a wrapper in another file or a framework setting shows as not seen here.
 - A field is followed by its name. A field that is renamed on the way is lost.
 - Agents, tools and prompts are found by their shape in the code. One that is put together while the program runs is not found.
 
