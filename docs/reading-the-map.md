@@ -55,11 +55,17 @@ The bar under the model recolours the whole stack to answer one question. Parts 
 
 A tour numbers the parts in a flow, moves the camera to keep them in view, and draws a thicker line along the steps so far. A good tour is one thing a person does, not a diagram of the whole architecture.
 
+The step you are on shows the lines of code where it happens, and what is carried to it: the field names, with the personal ones in magenta. On the model, a bead runs from the step before to this one, and a small tag names what it carries. That is the request, followed by hand through the code. Read a tour before you read a folder.
+
 **Trace.** Buttons and forms, APIs, data, secrets and settings.
 
-Open a button and you get the route it hits, when the scanner could match one. Open a route and you get the buttons that hit it, and who is allowed to call it: anyone, signed-in users, a specific role, a key or a signature, or not checked. Open a part and you can see where its functions are used. These are searches. They are not a compiler's call graph, and they miss anything built from a string at runtime.
+Open a button and you get the route it hits, when the scanner could match one, and for a form the fields it sends. Open a route and you get the buttons that hit it, and who is allowed to call it: anyone, signed-in users, a specific role, a key or a signature, or not checked. You also get the handler itself, from the line it starts at, the shape it takes, what it reaches next, and the checks seen in those lines: sign-in, role, tenant, input, rate limit, signature. A check that is not listed was not seen in the handler. It can still be in middleware, so treat the list as where to look, not as a verdict. Open a part and you can see where its functions are used. These are searches. They are not a compiler's call graph, and they miss anything built from a string at runtime.
 
 The data section lists tables and fields. A field marked personal, and a line marked as carrying personal data, are how you follow an email address across the picture.
+
+It also lists shapes: what a request or a form must look like on its way in. A table is data at rest, a shape is data on the move. "Follow a field" takes one field name and lists every place the map knows it by that name: the form it is typed in, the shape that checks it, the tour steps that carry it, the table that keeps it, and whether it leaves the system or reaches a model. It matches names, so a field that is renamed on the way drops out of the list. When a name is typed or carried and the map never shows it kept, sent out or given to a model, the list ends with a sentence that says so: the field may be dropped, or it may go on under another name.
+
+A place in the code that is underlined opens that line on GitHub, GitLab or Bitbucket, at the commit the map was read from. If that commit was never pushed, the link will not open.
 
 Secrets are names, files and lines. The values are not in the passport. If you find a value copied into a summary, that is a bug in the map, not a feature.
 

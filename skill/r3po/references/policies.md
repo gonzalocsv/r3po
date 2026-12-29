@@ -36,7 +36,7 @@ Rules that apply to every policy:
 
 **Does it store or process personal data?**
 
-Look at: the data schema (every table and model), request bodies and form fields, what is sent to external services, what is written to logs.
+Look at: the data schema (every table and model), request bodies and form fields, what is sent to external services, what is written to logs. `brief <node-id>` lists request bodies and form inputs as shapes, with the personal fields marked.
 
 Personal data means anything that identifies a person: name, email, phone, address, date of birth, government id, IP address, photo, precise location, account identifiers tied to a person.
 
@@ -49,7 +49,7 @@ Personal data means anything that identifies a person: name, email, phone, addre
 
 Storing personal data is normal. It is `attention`, not `risk`, because a reader needs to know it is there.
 
-Also do: tag every node that stores or handles it `pii`, list the fields in each node's `data`, and put `data` on every link the fields travel along.
+Also do: tag every node that stores or handles it `pii`, list the fields in each node's `data`, and put `data` on every link the fields travel along. In a flow, list the personal fields in `carries` on every step they reach. The map's "Follow a field" is drawn from that.
 
 ## sensitive
 
@@ -72,6 +72,12 @@ Tag the nodes `sensitive`. If the repo names a regime (HIPAA, PCI DSS, GDPR, SOC
 
 Look at: the auth library and its config, middleware, the login route, how each entry point gets the current user.
 
+`brief policy auth` prints every way in and the line where each check was seen in its handler. Read it like this:
+
+- A number is a line to open. Confirm it is the check before you rely on it.
+- A dash means the check is not in the handler's own lines. Look in middleware, in a wrapper and in the framework's settings before you call the route open.
+- The ways in listed under "Stand out from their peers" lack a check that most similar ways in have. Open those first. Sign-in pages, callbacks, health checks and webhooks are left out of that comparison, because they have no session by nature. They are still in the table, and still yours to judge.
+
 | What you find | level | answer template |
 |---|---|---|
 | No users by design (a CLI, a static site, a library) | `na` | No users, nothing to sign in to |
@@ -85,7 +91,7 @@ Also do: tag sign-in screens, auth endpoints, middleware and auth config `auth`.
 
 **How is access to data and actions restricted?**
 
-Authentication says who you are. Authorization says what you may do. Look at: role fields, permission checks, ownership filters in queries (`where: { userId }`), admin routes.
+Authentication says who you are. Authorization says what you may do. Look at: role fields, permission checks, ownership filters in queries (`where: { userId }`), admin routes. `brief policy authz` prints the line where a role check was seen in each handler, and the handlers that lack one while their peers have it.
 
 | What you find | level | answer template |
 |---|---|---|
@@ -110,7 +116,7 @@ A tenant is a customer organisation whose data must be invisible to other custom
 | `none` | No stored user data at all |
 | `unknown` | Cannot tell |
 
-Look at: tables named organisation, workspace, team, tenant or account. Tenant key columns (`tenant_id`, `org_id`, `workspace_id`). Row-level security (`create policy`, `enable row level security`). How queries are filtered.
+Look at: tables named organisation, workspace, team, tenant or account. Tenant key columns (`tenant_id`, `org_id`, `workspace_id`). Row-level security (`create policy`, `enable row level security`). How queries are filtered. `brief policy tenancy` prints the line where a tenant key was seen in each handler. A handler that touches tenant data with no tenant key in its lines is the first place to look.
 
 | What you find | level | answer template |
 |---|---|---|
@@ -167,7 +173,7 @@ Look at: AI SDK imports, prompt construction, what variables are interpolated in
 | User content or personal data is sent to a model | `attention` | Sends [what] to [provider] for [purpose] |
 | Sensitive data sent to a model, model output executed as code or SQL, or user input reaches a prompt with tool access and no checks | `risk` | [what] sent to [provider], or model output run as [what] |
 
-Also do: tag the calling nodes and the provider node `ai`. Put `data` on the link to the provider listing what is sent. Add a flow that shows the path from user input to the model.
+Also do: tag the calling nodes and the provider node `ai`. Put `data` on the link to the provider listing what is sent. Add a flow that shows the path from user input to the model, with `at` on the step that builds the prompt and `carries` naming what goes into it.
 
 In `detail`, name the models and say whether prompts are in the repo and where.
 

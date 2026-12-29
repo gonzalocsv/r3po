@@ -87,6 +87,13 @@ A flow is a story with a subject. Each note is one sentence saying what happens 
 
 Name the flow after what the user does: "Sign in with an email link", "Upgrade to Pro", "Ask the assistant a question". Three to seven steps. A node may appear twice.
 
+`carries` is what arrives at a step, as a few names. Use the names the code uses (`email`, `ticketId`, `priceId`), not a description of them, so the map can follow one field from a form to a table. Name the personal fields first. Leave out what never matters to a reader, such as a request id.
+
+- Weak: `["user data", "payload"]`
+- Strong: `["email", "name", "priceId"]`
+
+`at` is the line where the step happens: the handler's first line, the function that is called, the query that writes. Not the top of the file.
+
 ## Link labels
 
 Optional, 30 characters or fewer, lower case. Say what travels or why: "checkout, portal, webhook", "login emails", "guards /dashboard", "fetch from the browser".

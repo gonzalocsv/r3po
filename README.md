@@ -55,7 +55,7 @@ A finished one is in [`examples/taxonomy`](examples/taxonomy): a map of [shadcn-
 
 ## Who does what
 
-The scanner reads the tree on disk. No model, no network. It records the stack, the routes, the tables, the env vars, the buttons and the handlers they call, and where each function is used.
+The scanner reads the tree on disk. No model, no network. It records the stack, the routes, the tables, the env vars, the buttons and the handlers they call, and where each function is used. For each way in it reads the handler's own lines: where it starts, the shape it takes, the checks it can see there, and what it reaches.
 
 `draft` turns that into a passport and writes TODO on every field that needs a judgment.
 
@@ -66,6 +66,14 @@ The agent follows the playbook: eleven steps, and a decision table for each call
 `render` fills the template.
 
 It runs on web apps, APIs, CLIs, libraries, mobile apps, pipelines, and a single script. A section that does not apply is left empty. Empty is a correct result. A repo with nothing on the Data floor keeps no state.
+
+## Following a request
+
+Boxes and arrows make you guess what moves between them. So the scanner follows what it can: from a form, to the route it posts to, to the functions that handler calls, to the database or the outside service at the end. `brief flows` lists those paths. The agent keeps the ones that are a real story, opens the lines, and writes one sentence per step.
+
+On the map that is a tour. Each step shows the code where it happens and the fields that arrive there, with the personal ones marked. Open a route and you get its handler, the shape it takes, and the checks seen in those lines: sign-in, role, tenant, input, rate limit, signature. In Data, pick a field and see every place the map knows it by that name: the form, the shape, the steps, the table, and whether it leaves for an outside service or a model.
+
+A check that was not seen in a handler is reported as not seen there. It is not reported as missing.
 
 ## The checks
 
@@ -92,6 +100,8 @@ Links from a button to a route, and from a function to its callers, are pattern 
 
 Scaling notes are read off the code. Nothing here sent traffic at a server.
 
+The checks seen in a handler are signs on a line: a call to a session helper, a `.parse(`, a signature being verified. Middleware and wrappers in other files are not followed, and a handler is followed one call deep. Shapes are read from zod, valibot, yup, joi, typebox, superstruct and Convex validators, and from pydantic models, serializers and typed dicts.
+
 Imports are resolved in JavaScript, TypeScript and Python. Functions and their uses are found in Go, Rust, Ruby, Java, Kotlin, C#, Swift, PHP and Dart. Buttons are read from JSX, Vue, Svelte, Angular templates, HTML, htmx, SwiftUI, Compose and Flutter. Tables are read from Prisma, SQL, SQLAlchemy, Django, Drizzle, Mongoose and Convex.
 
 A package it does not know yet is one line in `skill/r3po/scripts/lib/catalog.mjs`.
@@ -102,7 +112,7 @@ A package it does not know yet is one line in `skill/r3po/scripts/lib/catalog.mj
 npm test
 ```
 
-The test builds a throwaway repo and runs the pipeline. It should print `All 7 checks passed.` The CLI has no dependencies. Do not add one. Notes for changing the standard are in [`AGENTS.md`](AGENTS.md).
+The test builds a throwaway repo and runs the pipeline. It should print `All 8 checks passed.` The CLI has no dependencies. Do not add one. Notes for changing the standard are in [`AGENTS.md`](AGENTS.md).
 
 ## License
 

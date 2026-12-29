@@ -22,12 +22,12 @@ There is one panel. Opening a part replaces what the panel shows and adds a way 
 |---|---|---|
 | Understand | Overview | What is this and who uses it |
 | | Parts | What is it made of |
-| | Tours | What happens when a person does one thing |
+| | Tours | What happens when a person does one thing: the parts it touches, the lines of code at each step, and what is carried there |
 | | Documentation | What docs the repo has, and the full set R3po wrote from the code |
 | | Start here | How do I run it and what do I read first |
 | Trace | Buttons and forms | What does each control set off |
-| | APIs | What are the ways in, who may call them, which buttons do |
-| | Data | What is stored, which fields are personal, where they travel |
+| | APIs | What are the ways in, who may call them, which buttons do, what each one takes, checks and reaches |
+| | Data | What is stored, what shapes travel, which fields are personal, and every place one field shows up |
 | | Secrets and settings | Which keys exist and which parts read them |
 | Review | Checks | The thirteen policy questions |
 | | Scaling | What the code does today and what would have to change to grow |
@@ -95,9 +95,23 @@ Selecting a part draws an ink ring around it, lifts it slightly, turns its label
 
 Opening a file, or a check, shows the lines the map is standing on. The text is the file, set as text. The cited line has a thin ink bar. A long file shows those stretches, not every line. A file that can hold a secret is named and not shown. A lockfile is named and not shown.
 
+Opening a way in shows its handler, from the line it starts at. A line where a check was seen has a thin green bar.
+
+A place in the code, such as `lib/notes.ts:12`, is underlined when it is a link. It is a link only when the passport holds the repo's address on GitHub, GitLab or Bitbucket and the commit the map was read at. It opens that line at that commit, in a new tab. Otherwise it is plain text. A place that already does something when clicked, such as a row that opens a part, is never also a link.
+
+## Fields and checks
+
+A field name sits in a small grey chip. Magenta means a personal field. An ink chip with white text means a credential. A table, a shape, a form and a tour step all use the same chips.
+
+A check seen in a handler is an outlined chip with its line number. The checks that were not seen are named in one plain sentence under the chips, with no warning mark: a check that is not in the handler's own lines can still sit in middleware or in a wrapper. When none was seen, the heading says so.
+
 ## Tours
 
-A tour numbers the parts in a flow, moves the camera to keep them in view, and draws a thick ink thread along the steps taken so far.
+A tour numbers the parts in a flow, moves the camera to keep them in view, and draws a thick ink thread along the steps taken so far. A numbered part always keeps its label: where two labels would overlap, the tour's label moves up or down one line instead of hiding.
+
+The step you are on opens in the panel: its sentence, what it carries as chips, the place in the code, and the lines from there down. Back, Next step and End tour sit above the list and stay pinned to the top of the panel while the steps scroll under them.
+
+On the model, a bead runs the last stretch of the thread, from the step before to the step you are on, and rests there before it runs again. When the step carries something, an ink tag at the middle of that stretch names up to three of the fields and counts the rest. With reduced motion on, the bead is not drawn and the tag stays.
 
 ## Moving around
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:r3po:passport:0.1",
+  "$id": "urn:r3po:passport:0.2",
   "title": "Repo Atlas passport",
   "type": "object",
   "required": [
@@ -17,7 +17,7 @@
   ],
   "properties": {
     "r3po": {
-      "const": "0.1"
+      "const": "0.2"
     },
     "repo": {
       "type": "object",
@@ -352,6 +352,10 @@
                 "file": {
                   "type": "string"
                 },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
                 "access": {
                   "enum": [
                     "public",
@@ -363,6 +367,74 @@
                 },
                 "note": {
                   "type": "string"
+                },
+                "takes": {
+                  "type": "string"
+                },
+                "guards": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "session": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "role": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "tenant": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "input": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "signature": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                "triggers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "target"
+                    ],
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "api",
+                          "function",
+                          "navigate",
+                          "auth",
+                          "external",
+                          "store"
+                        ]
+                      },
+                      "target": {
+                        "type": "string"
+                      },
+                      "node": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -414,7 +486,8 @@
                           "function",
                           "navigate",
                           "auth",
-                          "external"
+                          "external",
+                          "store"
                         ]
                       },
                       "target": {
@@ -425,9 +498,22 @@
                       },
                       "path": {
                         "type": "string"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
                       }
                     }
                   }
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "takes": {
+                  "type": "string"
                 }
               }
             }
@@ -449,6 +535,54 @@
                 },
                 "line": {
                   "type": "integer"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "personal": {
+                        "type": "boolean"
+                      },
+                      "secret": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "shapes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "fields"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "lib": {
+                  "type": "string"
                 },
                 "fields": {
                   "type": "array",
@@ -1278,6 +1412,29 @@
                 },
                 "note": {
                   "type": "string"
+                },
+                "at": {
+                  "type": "object",
+                  "required": [
+                    "path"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                "carries": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
                 }
               }
             }

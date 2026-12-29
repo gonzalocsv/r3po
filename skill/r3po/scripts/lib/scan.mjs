@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ignoredDir, LANGS, CODE_LANGS, PACKAGES, FILE_TECH, LOCKFILES, SIGNALS, AI_COAUTHOR } from './catalog.mjs';
-import { actionsOf, importedNames, tablesOf, buildReferences } from './trace.mjs';
+import { actionsOf, importedNames, importedNamesPy, tablesOf, shapesOf, inlineShape, buildReferences, lineAt, bodyOf, handlerSpans, guardsIn, fileGuards, takesOf, callsOf, packageBindings, usesIn } from './trace.mjs';
 
 const MAX_FILE_BYTES = 400_000;
 const MAX_FILES = 6000;
@@ -103,33 +103,38 @@ function symbolsOf(text, lang) {
 }
 
 function routesOf(p, text, lang) {
+  // idx is where the handler starts in the file and `how` says how to read it. Both are used by the pass that reads each handler, then dropped.
   const routes = [];
-  const add = (method, route) => { if (routes.length < 30) routes.push({ method, path: route }); };
+  const add = (method, route, idx, how) => { if (routes.length < 30) routes.push({ method, path: route, ...(idx == null ? {} : { line: lineAt(text, idx), idx, ...(how ? { how } : {}) }) }); };
   const toRoute = (dir) => '/' + dir.split('/').filter((s) => s && !/^\(.*\)$/.test(s) && !s.startsWith('@')).join('/');
+  const VERB = 'GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS';
   let m;
   if ((m = p.match(/(?:^|\/)app\/(?:(.*)\/)?route\.(?:ts|js)x?$/))) {
-    const methods = [...text.matchAll(/export\s+(?:async\s+)?(?:function|const)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g)].map((x) => x[1]);
-    for (const me of methods.length ? methods : ['ANY']) add(me, toRoute(m[1] || ''));
-  } else if ((m = p.match(/(?:^|\/)pages\/(api\/.*?)\.(?:ts|js)x?$/))) add('ANY', '/' + m[1].replace(/\/index$/, ''));
+    const own = [...text.matchAll(new RegExp(`export\\s+(?:async\\s+)?(?:function|const)\\s+(${VERB})\\b`, 'g'))];
+    const renamed = own.length ? [] : [...text.matchAll(new RegExp(`\\bas\\s+(${VERB})\\b`, 'g'))]; // export { handler as GET, handler as POST }
+    for (const x of own) add(x[1], toRoute(m[1] || ''), x.index);
+    for (const x of renamed) add(x[1], toRoute(m[1] || ''), x.index, 'file');
+    if (!own.length && !renamed.length) add('ANY', toRoute(m[1] || ''), 0, 'file');
+  } else if ((m = p.match(/(?:^|\/)pages\/(api\/.*?)\.(?:ts|js)x?$/))) add('ANY', '/' + m[1].replace(/\/index$/, ''), Math.max(0, text.search(/export\s+default\b/)), 'file');
   else if ((m = p.match(/(?:^|\/)app\/(?:(.*)\/)?page\.(?:tsx|jsx|js|ts|mdx)$/))) add('PAGE', toRoute(m[1] || ''));
   if (lang === 'TypeScript' || lang === 'JavaScript') {
-    for (const x of text.matchAll(/\b(?:app|router|server|api|route|fastify)\.(get|post|put|patch|delete|all)\(\s*['"`]([^'"`]+)['"`]/g)) add(x[1].toUpperCase(), x[2]);
+    for (const x of text.matchAll(/\b(?:app|router|server|api|route|fastify)\.(get|post|put|patch|delete|all)\(\s*['"`]([^'"`]+)['"`]/g)) add(x[1].toUpperCase(), x[2], x.index, 'call');
   } else if (lang === 'Python') {
-    for (const x of text.matchAll(/@\w+\.(get|post|put|patch|delete)\(\s*['"]([^'"]*)['"]/g)) add(x[1].toUpperCase(), x[2] || '/');
-    for (const x of text.matchAll(/@\w+\.route\(\s*['"]([^'"]+)['"]/g)) add('ANY', x[1]);
-    for (const x of text.matchAll(/\bpath\(\s*['"]([^'"]*)['"]\s*,/g)) add('ANY', '/' + x[1]);
+    for (const x of text.matchAll(/@\w+\.(get|post|put|patch|delete)\(\s*['"]([^'"]*)['"]/g)) add(x[1].toUpperCase(), x[2] || '/', x.index);
+    for (const x of text.matchAll(/@\w+\.route\(\s*['"]([^'"]+)['"]/g)) add('ANY', x[1], x.index);
+    for (const x of text.matchAll(/\bpath\(\s*['"]([^'"]*)['"]\s*,/g)) add('ANY', '/' + x[1], x.index, 'line');
   } else if (lang === 'Go') {
-    for (const x of text.matchAll(/\.(GET|POST|PUT|PATCH|DELETE|HandleFunc|Handle)\(\s*"([^"]+)"/g)) add(x[1].startsWith('Handle') ? 'ANY' : x[1], x[2]);
-    for (const x of text.matchAll(/\bUse:\s*"([\w-]+)/g)) add('CMD', x[1]);
+    for (const x of text.matchAll(/\.(GET|POST|PUT|PATCH|DELETE|HandleFunc|Handle)\(\s*"([^"]+)"/g)) add(x[1].startsWith('Handle') ? 'ANY' : x[1], x[2], x.index, 'call');
+    for (const x of text.matchAll(/\bUse:\s*"([\w-]+)/g)) add('CMD', x[1], x.index, 'line');
   }
   // other ways in: server actions, tRPC procedures, CLI commands
   if (lang === 'TypeScript' || lang === 'JavaScript') {
-    if (/^['"]use server['"]/m.test(text.slice(0, 200))) for (const x of text.matchAll(/^export\s+(?:async\s+)?function\s+(\w+)/gm)) add('ACTION', x[1]);
-    for (const x of text.matchAll(/^\s*(\w+):\s*(\w*[pP]rocedure)\b[\s\S]{0,400}?\.(query|mutation)\(/gm)) add(x[3].toUpperCase(), x[1]);
-    for (const x of text.matchAll(/\.command\(\s*['"]([\w:-]+)/g)) add('CMD', x[1]);
+    if (/^['"]use server['"]/m.test(text.slice(0, 200))) for (const x of text.matchAll(/^export\s+(?:async\s+)?function\s+(\w+)/gm)) add('ACTION', x[1], x.index);
+    for (const x of text.matchAll(/^\s*(\w+):\s*(\w*[pP]rocedure)\b[\s\S]{0,400}?\.(query|mutation)\(/gm)) add(x[3].toUpperCase(), x[1], x.index + x[0].search(/\S/));
+    for (const x of text.matchAll(/\.command\(\s*['"]([\w:-]+)/g)) add('CMD', x[1], x.index);
   } else if (lang === 'Python') {
-    for (const x of text.matchAll(/@(?:\w+\.)?command\(\s*(?:['"]([\w-]+)['"])?[^)]*\)\s*(?:@[^\n]*\n\s*)*(?:async\s+)?def\s+(\w+)/g)) add('CMD', x[1] || x[2]);
-    for (const x of text.matchAll(/add_parser\(\s*['"]([\w-]+)['"]/g)) add('CMD', x[1]);
+    for (const x of text.matchAll(/@(?:\w+\.)?command\(\s*(?:['"]([\w-]+)['"])?[^)]*\)\s*(?:@[^\n]*\n\s*)*(?:async\s+)?def\s+(\w+)/g)) add('CMD', x[1] || x[2], x.index);
+    for (const x of text.matchAll(/add_parser\(\s*['"]([\w-]+)['"]/g)) add('CMD', x[1], x.index, 'line');
   }
   return routes;
 }
@@ -256,6 +261,7 @@ export function scan(rootArg) {
     if (isCode) { (byLanguage[lang] ||= { files: 0, loc: 0 }).files++; byLanguage[lang].loc += loc; totalLoc += loc; }
     const f = { path: p, lang, loc, layer: role.layer, kind: role.kind, imports: [], packages: [], symbols: [], routes: [], tables: [], actions: [], signals: {} };
     if (['Prisma', 'SQL', 'Python', 'TypeScript', 'JavaScript'].includes(lang)) f.tables = tablesOf(text, lang, base);
+    if (isCode && role.kind !== 'test') { try { const shapes = shapesOf(text, lang); if (shapes.length) f.shapes = shapes; } catch { /* shapes are leads: a file that cannot be read for them is skipped */ } }
     if (isCode && lang !== 'CSS' && lang !== 'HTML') {
       f.symbols = symbolsOf(text, lang);
       f.routes = routesOf(p, text, lang);
@@ -306,6 +312,50 @@ export function scan(rootArg) {
     const text = read(f.path); if (!text) continue;
     f.actions = actionsOf(text, f.lang, { imported: importedNames(text, (spec) => resolveJs(f.path, spec).file), known });
   }
+  // what each way in takes, checks, calls and reaches: read the handler itself, not the whole file
+  const shapeHome = new Map();
+  for (const f of files) for (const sh of f.shapes || []) if (!shapeHome.has(sh.name)) shapeHome.set(sh.name, f.path);
+  for (const f of files) for (const a of f.actions || []) if (a.takes && !shapeHome.has(a.takes)) delete a.takes;
+  const byPath = new Map(files.map((f) => [f.path, f]));
+  const texts = new Map(); const textOf = (rel) => { if (!texts.has(rel)) texts.set(rel, read(rel)); return texts.get(rel); };
+  // only packages that end somewhere a reader cares about: an outside service or a datastore
+  const followed = (pkg) => { const t = PACKAGES[pkg]; return t && (t.ext || t.store || t.category === 'orm' || t.category === 'database') ? pkg : null; };
+  const binds = new Map();
+  const bindingsOf = (rel) => { if (!binds.has(rel)) { const f = byPath.get(rel); const t = f && textOf(rel); binds.set(rel, t ? packageBindings(t, f.lang, (spec) => followed(f.lang === 'Python' ? spec.split('.')[0].toLowerCase() : resolveJs(rel, spec).pkg)) : new Map()); } return binds.get(rel); };
+  const importsOf = (f, text) => ['TypeScript', 'JavaScript'].includes(f.lang) ? importedNames(text, (spec) => resolveJs(f.path, spec).file) : f.lang === 'Python' ? importedNamesPy(text, (mod, dots) => resolvePy(f.path, mod, dots).file) : new Map();
+  for (const f of files) {
+    if (!f.routes.some((r) => r.idx != null)) continue;
+    const text = textOf(f.path);
+    const imported = text ? importsOf(f, text) : new Map();
+    const shared = text ? fileGuards(text, f.lang) : [];
+    for (const r of f.routes) {
+      const { idx, how } = r; delete r.idx; delete r.how;
+      if (idx == null || !text) continue;
+      try {
+        const spans = handlerSpans(text, idx, f.lang, how);
+        const calls = callsOf(text, spans, { known, imported }).filter((c) => c.file !== f.path);
+        for (const c of calls) {
+          // what the called function reaches, read from its own body
+          const g = c.type === 'function' && byPath.get(c.file); const gt = g && textOf(c.file); if (!gt) continue;
+          const body = bodyOf(gt, c.target); const at = body.length > 10 ? gt.indexOf(body) : -1; if (at < 0) continue;
+          const reach = usesIn(gt, [{ start: at, end: at + body.length }], bindingsOf(c.file), importsOf(g, gt), bindingsOf); if (reach.length) c.uses = reach;
+        }
+        if (calls.length) r.calls = calls;
+        const reach = usesIn(text, spans, bindingsOf(f.path), imported, bindingsOf, new Set(calls.flatMap((c) => [c.target, c.through]))); if (reach.length) r.uses = reach;
+        for (const c of calls) delete c.through;
+        if (r.method === 'CMD') continue; // a command has no caller to check and no request to shape
+        const guards = guardsIn(text, spans);
+        for (const g of shared) if (g.idx < idx && !guards[g.id]) guards[g.id] = g.line;
+        if (Object.keys(guards).length) r.guards = guards;
+        const named = takesOf(text, spans, shapeHome);
+        if (named) r.takes = named;
+        else {
+          const made = inlineShape(text, spans[0]);
+          if (made) { const name = ['ACTION', 'QUERY', 'MUTATION'].includes(r.method) ? `${r.path} input` : `${r.method} ${r.path} body`; (f.shapes ||= []).push({ name, ...made }); r.takes = name; }
+        }
+      } catch { /* leave the way in as the scanner found it */ }
+    }
+  }
   const importedBy = {};
   for (const f of files) for (const i of f.imports) importedBy[i] = (importedBy[i] || 0) + 1;
   for (const f of files) f.importedBy = importedBy[f.path] || 0;
@@ -315,7 +365,7 @@ export function scan(rootArg) {
   const readme = all.find((p) => /^readme(\.md|\.mdx|\.rst|\.txt)?$/i.test(p)) || null;
   const readmeText = readme ? (readText(path.join(root, readme)) || '') : '';
   return {
-    r3poScan: '0.1', name: pkgName || path.basename(root), description, license,
+    r3poScan: '0.2', name: pkgName || path.basename(root), description, license,
     readme: readme && { path: readme, excerpt: readmeText.replace(/<[^>]+>/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').split('\n').filter((l) => l.trim()).slice(0, 14).join('\n').slice(0, 1200) },
     git: gitInfo(root),
     totals: { files: files.length, codeFiles: files.filter((f) => CODE_LANGS.has(f.lang)).length, loc: totalLoc, testFiles },

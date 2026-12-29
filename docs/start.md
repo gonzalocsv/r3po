@@ -27,10 +27,10 @@ The playbook it follows is [`SKILL.md`](../skill/r3po/SKILL.md). You do not have
 
 1. Scan, and draft a passport. Anything that can be computed is filled in. The rest says TODO.
 2. Read the README and a few entry files, then fix the shape. Folders are a first guess. Two folders that are one thing get merged. A 30-line file that is not load-bearing gets dropped. The aim is a few dozen parts a teammate would recognise, not one node per file.
-3. Describe each part, and correct the buttons, routes and tables the scanner guessed. Personal-data guesses are marked. Confirm them or take the mark off.
+3. Describe each part, and correct the buttons, routes, tables and shapes the scanner guessed. Personal-data guesses are marked. Confirm them or take the mark off.
 4. Add the links the scanner cannot see. A URL assembled in code, a call that goes through a wrapper, a guard that sits in front of the API.
-5. Answer the thirteen checks from [`policies.md`](../skill/r3po/references/policies.md). If the code does not say, the answer is `unknown`. Say what a person would have to look at.
-6. Add one to four tours. A tour is one thing a person does, walked through the parts in order. Signing in. The main action. Anything that takes money, or sends personal data out.
+5. Answer the thirteen checks from [`policies.md`](../skill/r3po/references/policies.md). If the code does not say, the answer is `unknown`. Say what a person would have to look at. For sign-in, roles and tenancy it starts from a table of every way in and the checks the scanner saw in each handler, and opens the ones that stand out.
+6. Add one to four tours. A tour is one thing a person does, walked through the code in order. Signing in. The main action. Anything that takes money, or sends personal data out. The scanner offers the paths it could follow, from a form to a route to what the handler calls. The agent picks from those, reads the lines, and writes a sentence and the fields carried for each step.
 7. Write what would have to change for it to grow, then the overview a newcomer actually needs. The highlights come last, once the rest is known.
 8. Validate, then render.
 

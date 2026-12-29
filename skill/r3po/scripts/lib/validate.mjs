@@ -31,6 +31,12 @@ export function validate(p, { root = null } = {}) {
     });
   };
 
+  // a line number that must fall inside a file: where a handler starts, where a check was seen, where a flow step happens
+  const counts = new Map();
+  const lineCount = (rel) => { if (!root || !isStr(rel)) return null; if (!counts.has(rel)) { try { counts.set(rel, fs.readFileSync(path.join(root, rel), 'utf8').split('\n').length); } catch { counts.set(rel, null); } } return counts.get(rel); };
+  const lineIn = (rel, line, where) => { if (line == null) return; if (!Number.isInteger(line) || line < 1) return err(where, `must be a line number, got ${JSON.stringify(line)}`); const n = lineCount(rel); if (n != null && line > n) err(where, `line ${line} is outside ${rel} (${n} lines)`); };
+  const guardIds = S.guards.map((g) => g.id);
+
   if (!p || typeof p !== 'object') return { errors: [{ path: '', msg: 'passport is not a JSON object' }], warnings, todos: [] };
   if (p.r3po !== S.version) err('r3po', `must be "${S.version}"`);
 
@@ -69,10 +75,19 @@ export function validate(p, { root = null } = {}) {
     (n.tags || []).forEach((t) => oneOf(t, S.tags, `${w}.tags`));
     if (n.data != null && !Array.isArray(n.data)) err(`${w}.data`, 'must be an array of short strings like "email"');
     if (n.does != null) { if (!Array.isArray(n.does)) err(`${w}.does`, 'must be an array of short sentences'); else { if (n.does.length > 6) err(`${w}.does`, `has ${n.does.length} items. Maximum is 6.`); n.does.forEach((d, j) => { if (typeof d !== 'string') err(`${w}.does[${j}]`, 'must be a string'); else if (!isTodo(d) && d.length > 140) err(`${w}.does[${j}]`, `is ${d.length} characters. Maximum is 140.`); }); } }
-    (n.routes || []).forEach((r, j) => { if (!isStr(r.method) || !isStr(r.path)) err(`${w}.routes[${j}]`, 'needs method and path'); if (r.access != null) oneOf(r.access, S.access, `${w}.routes[${r.method} ${r.path}].access`); if (r.file && !exists(r.file)) err(`${w}.routes[${j}].file`, `"${r.file}" does not exist in the repo`); });
+    (n.routes || []).forEach((r, j) => {
+      const rw = `${w}.routes[${r.method} ${r.path}]`;
+      if (!isStr(r.method) || !isStr(r.path)) err(`${w}.routes[${j}]`, 'needs method and path'); if (r.access != null) oneOf(r.access, S.access, `${rw}.access`); if (r.file && !exists(r.file)) err(`${w}.routes[${j}].file`, `"${r.file}" does not exist in the repo`);
+      else lineIn(r.file, r.line, `${rw}.line`);
+      if (r.takes != null && !isStr(r.takes)) err(`${rw}.takes`, 'must be the name of a shape, such as "noteCreateSchema"');
+      if (r.guards != null) { if (typeof r.guards !== 'object' || Array.isArray(r.guards)) err(`${rw}.guards`, 'must be an object of check -> line, such as {"session": 14}'); else for (const [k, v] of Object.entries(r.guards)) { if (!guardIds.includes(k)) err(`${rw}.guards`, `"${k}" is not allowed. Use one of: ${guardIds.join(', ')}`); else lineIn(r.file, v, `${rw}.guards.${k}`); } }
+      (r.triggers || []).forEach((t) => { if (t.node && !nodes.some((x) => x.id === t.node)) err(`${rw}.triggers`, `"${t.node}" is not a node id`); });
+    });
     const openRoutes = (n.routes || []).filter((r) => !['PAGE'].includes(r.method) && (!r.access || r.access === 'unknown')).length;
     if (openRoutes) warn(`${w}.routes`, `${openRoutes} route${openRoutes > 1 ? 's have' : ' has'} access "unknown". Set each with: access ${n.id} "<METHOD path>" <${S.access.filter((a) => a !== 'unknown').join('|')}>`);
     (n.tables || []).forEach((t, j) => { if (!isStr(t.name)) err(`${w}.tables[${j}].name`, 'is required'); if (!Array.isArray(t.fields)) err(`${w}.tables[${t.name || j}].fields`, 'must be an array of {name, type?, personal?}'); if (t.file && !exists(t.file)) err(`${w}.tables[${j}].file`, `"${t.file}" does not exist in the repo`); });
+    (n.shapes || []).forEach((t, j) => { if (!isStr(t.name)) err(`${w}.shapes[${j}].name`, 'is required'); if (!Array.isArray(t.fields)) err(`${w}.shapes[${t.name || j}].fields`, 'must be an array of {name, type?, personal?, secret?}'); if (t.file && !exists(t.file)) err(`${w}.shapes[${j}].file`, `"${t.file}" does not exist in the repo`); else lineIn(t.file, t.line, `${w}.shapes[${t.name || j}].line`); });
+    (n.actions || []).forEach((a, j) => { if (a.fields != null && !(Array.isArray(a.fields) && a.fields.every((x) => typeof x === 'string'))) err(`${w}.actions[${a.label || j}].fields`, 'must be an array of input names, such as ["email", "password"]'); });
     (n.actions || []).forEach((a, j) => { if (!isStr(a.label)) err(`${w}.actions[${j}].label`, 'is required'); oneOf(a.kind, ['button', 'form', 'link', 'command'], `${w}.actions[${a.label || j}].kind`); if (a.file && !exists(a.file)) err(`${w}.actions[${j}].file`, `"${a.file}" does not exist in the repo`); (a.triggers || []).forEach((t) => { if (t.node && !ids.has(t.node) && !nodes.some((x) => x.id === t.node)) err(`${w}.actions[${a.label}].triggers`, `"${t.node}" is not a node id`); }); });
     (n.files || []).forEach((f, j) => {
       if (!isStr(f.path)) return err(`${w}.files[${j}].path`, 'is required');
@@ -81,6 +96,8 @@ export function validate(p, { root = null } = {}) {
     });
   });
   for (const [l, c] of Object.entries(perLayer)) if (c > 12) warn(`nodes`, `layer "${l}" has ${c} nodes. Keep each layer at 12 or fewer so labels stay readable.`);
+  const shapeNames = new Set(nodes.flatMap((n) => (n.shapes || []).map((t) => t.name)));
+  for (const n of nodes) for (const x of [...(n.routes || []), ...(n.actions || [])]) if (isStr(x.takes) && !shapeNames.has(x.takes)) warn(`nodes[${n.id}]`, `"${x.label || x.method + ' ' + x.path}" takes "${x.takes}", but no part lists a shape with that name. Add the shape or remove "takes".`);
 
   // links
   const seen = new Set(); const linked = new Set();
@@ -118,7 +135,12 @@ export function validate(p, { root = null } = {}) {
     if (!isStr(f.id)) err(`${w}.id`, 'is required'); if (!isStr(f.name)) err(`${w}.name`, 'is required');
     if (!Array.isArray(f.steps) || f.steps.length < 2) return err(`${w}.steps`, 'needs at least 2 steps');
     if (f.steps.length > 9) warn(`${w}.steps`, 'has more than 9 steps. Split it into two flows.');
-    f.steps.forEach((s, j) => { if (!ids.has(s.node)) err(`${w}.steps[${j}].node`, `"${s.node}" is not a node id`); if (!isStr(s.note)) err(`${w}.steps[${j}].note`, 'is required: one sentence on what happens here'); });
+    f.steps.forEach((s, j) => {
+      if (!ids.has(s.node)) err(`${w}.steps[${j}].node`, `"${s.node}" is not a node id`); if (!isStr(s.note)) err(`${w}.steps[${j}].note`, 'is required: one sentence on what happens here');
+      if (s.at != null) { if (typeof s.at !== 'object' || !isStr(s.at.path)) err(`${w}.steps[${j}].at`, 'must be {path, line?}: the place in the code where this step happens'); else if (!exists(s.at.path)) err(`${w}.steps[${j}].at.path`, `"${s.at.path}" does not exist in the repo. A step must point at a real file.`); else lineIn(s.at.path, s.at.line, `${w}.steps[${j}].at.line`); }
+      if (s.carries != null) { if (!Array.isArray(s.carries) || s.carries.some((x) => typeof x !== 'string')) err(`${w}.steps[${j}].carries`, 'must be an array of short names, such as ["email", "ticket body"]'); else { if (s.carries.length > 8) err(`${w}.steps[${j}].carries`, `has ${s.carries.length} items. Maximum is 8: name what matters.`); s.carries.forEach((x) => { if (x.length > 40) err(`${w}.steps[${j}].carries`, `"${x.slice(0, 20)}..." is ${x.length} characters. Maximum is 40.`); }); } }
+    });
+    if (!f.steps.some((s) => s.at)) warn(`${w}.steps`, 'no step points at code. Add "at": {"path", "line"} to the steps that happen in a file, so the tour can show the lines.');
   });
 
   // scale

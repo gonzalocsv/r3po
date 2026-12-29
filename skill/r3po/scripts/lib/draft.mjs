@@ -47,8 +47,10 @@ const prettyName = (key, layer) => {
 const dedupe = (routes) => { const seen = new Set(); return routes.filter((r) => { const k = r.method + ' ' + r.path; if (seen.has(k)) return false; seen.add(k); return true; }); };
 // tables declared through an ORM win over the SQL migrations that repeat them
 const pickTables = (files) => { const all = files.flatMap((f) => (f.tables || []).map((t) => ({ name: t.name, file: f.path, line: t.line, source: t.source, fields: t.fields }))); const orm = all.filter((t) => t.source === 'orm'); const seen = new Set(); return (orm.length ? orm : all).filter((t) => !seen.has(t.name.toLowerCase()) && seen.add(t.name.toLowerCase())).slice(0, 30).map(({ source, ...t }) => t); };
+// shapes: named descriptions of data that travels, such as a request body
+const pickShapes = (files) => { const seen = new Set(); return files.flatMap((f) => (f.shapes || []).map((s) => ({ name: s.name, file: f.path, line: s.line, ...(s.lib ? { lib: s.lib } : {}), fields: s.fields }))).filter((s) => !seen.has(s.name) && seen.add(s.name)).slice(0, 24); };
 const pickActions = (files) => {
-  const all = files.flatMap((f) => (f.actions || []).map((a) => ({ label: a.label, kind: a.kind, file: f.path, line: a.line, ...(a.handler ? { handler: a.handler } : {}), triggers: a.effects })));
+  const all = files.flatMap((f) => (f.actions || []).map((a) => ({ label: a.label, kind: a.kind, file: f.path, line: a.line, ...(a.handler ? { handler: a.handler } : {}), ...(a.fields ? { fields: a.fields } : {}), ...(a.takes ? { takes: a.takes } : {}), triggers: a.effects })));
   const strong = all.filter((a) => a.triggers.length);
   const weak = all.filter((a) => !a.triggers.length && !strong.some((b) => b.file === a.file && b.label === a.label));
   return [...strong, ...weak.slice(0, Math.max(0, 6 - strong.length))].slice(0, 16);
@@ -67,6 +69,7 @@ export function draft(scan) {
   const pkgTech = new Map();
   for (const t of scan.stack) for (const p of t.packages || []) pkgTech.set(p, t);
 
+  const traced = new Map(); // route in the passport -> what the scanner read in its handler
   const mkNode = (layer, key, files, extra = {}) => {
     const loc = files.reduce((n, f) => n + f.loc, 0);
     const kinds = {};
@@ -95,8 +98,9 @@ export function draft(scan) {
         symbols: [...f.symbols].sort((a, b) => (b.exported - a.exported) || (b.refCount || 0) - (a.refCount || 0) || a.line - b.line).slice(0, 8).map(({ name, kind: k, line, refs, refCount }) => ({ name, kind: k, line, ...(refCount ? { uses: refCount, usedIn: refs.slice(0, 6) } : {}) })),
       })),
       does: loc > 0 && ['experience', 'interface', 'logic'].includes(layer) ? ['TODO: 2-5 short statements of what this code does. Each starts with a verb and names something real.'] : [],
-      routes: dedupe(files.flatMap((f) => f.routes.map((r) => ({ method: r.method, path: r.path, file: f.path, access: 'unknown' })))).slice(0, 40),
+      routes: dedupe(files.flatMap((f) => f.routes.map((r) => { const out = { method: r.method, path: r.path, file: f.path, ...(r.line ? { line: r.line } : {}), access: 'unknown', ...(r.takes ? { takes: r.takes } : {}), ...(r.guards ? { guards: r.guards } : {}) }; if (r.calls || r.uses) traced.set(out, r); return out; }))).slice(0, 40),
       tables: pickTables(files),
+      shapes: pickShapes(files),
       actions: pickActions(files),
       tags, data: [],
       _hints: { signals: sig, packages: pkgs.filter((p) => pkgTech.has(p)).slice(0, 12), confirm: tags.length ? `Tags ${JSON.stringify(tags)} were guessed from keywords. Keep only the ones that are true.` : undefined },
@@ -185,14 +189,29 @@ export function draft(scan) {
   }
   for (const n of nodes) if (n.kind === 'schema' && stores.length) addLink(n.id, stores[0].id, 'configures');
   // what each button reaches: match its calls to the routes and functions found elsewhere
+  const symLine = new Map(scan.files.flatMap((f) => f.symbols.map((y) => [f.path + '\n' + y.name, y.line])));
+  const fnTrigger = (t) => { const to = fileNode.get(t.file); const line = symLine.get(t.file + '\n' + t.target); return { type: 'function', target: t.target, ...(to ? { node: to } : {}), path: t.file, ...(line ? { line } : {}) }; };
   const allRoutes = nodes.flatMap((n) => (n.routes || []).filter((r) => !['PAGE', 'CMD'].includes(r.method)).map((r) => ({ ...r, node: n.id })));
   for (const n of nodes) for (const a of n.actions || []) {
     a.triggers = a.triggers.map((t) => {
       if (t.type === 'api') { const [method, target] = t.target.split(' '); const r = allRoutes.find((x) => (x.method === 'ANY' || x.method === method) && routeMatches(x.path, target)); if (r) { if (r.node !== n.id) addLink(n.id, r.node, 'calls', 3); return { type: 'api', target: `${method} ${r.path}`, node: r.node }; } return { type: 'api', target: t.target }; }
-      if (t.type === 'function') { const to = fileNode.get(t.file); return { type: 'function', target: t.target, ...(to ? { node: to } : {}), path: t.file }; }
+      if (t.type === 'function') return fnTrigger(t);
       return t;
     });
     a.does = sentence(a.triggers);
+  }
+  // what each way in sets off, in the order its handler gets to it: what its own lines use, each function it calls and what that function uses.
+  // Same trigger shape as a button, so a flow can be followed from one to the other.
+  const reachTrigger = (u, file) => { const store = stores.find((x) => x.packages.has(u.pkg)); const hit = store || extNodes.find((x) => x.packages.has(u.pkg)); return hit ? { type: store ? 'store' : 'external', target: nodeById.get(hit.id).name, node: hit.id, path: file, line: u.line } : null; };
+  for (const n of nodes) for (const r of n.routes || []) {
+    const src = traced.get(r); if (!src) continue;
+    const flat = [...(src.uses || []).map((u) => ({ order: u.line, set: [reachTrigger(u, r.file)] })), ...(src.calls || []).map((c) => ({ order: c.at ?? 1e9, set: c.type === 'function' ? [fnTrigger(c), ...(c.uses || []).map((u) => reachTrigger(u, c.file))] : [{ type: c.type, target: c.target }] }))].sort((a, b) => a.order - b.order).flatMap((x) => x.set).filter(Boolean);
+    // a function is kept where it is first called. A datastore or an outside service is kept where it is last reached: that is where the handler's own work ends up
+    const same = (a, b) => a.type === b.type && a.target === b.target;
+    const list = flat.filter((t, i) => (t.type === 'function' ? flat.findIndex((x) => same(x, t)) : flat.findLastIndex((x) => same(x, t))) === i);
+    if (!list.length) continue;
+    r.triggers = list.slice(0, 9);
+    for (const t of r.triggers) if (t.type === 'function' && t.node && t.node !== n.id) addLink(n.id, t.node, nodeById.get(t.node).layer === 'data' ? 'reads-writes' : 'calls');
   }
   const links = [...linkMap.values()].sort((a, b) => b.weight - a.weight).slice(0, 90);
 
@@ -300,7 +319,7 @@ export function draft(scan) {
     onboarding, flags,
     _hints: {
       next: 'Run `status` to see what is left. Follow SKILL.md step by step.',
-      flows: 'Add 1-4 flows. Each is a user story that walks through nodes in order. Candidates are the routes below.',
+      flows: 'Add 1-4 flows. Each is a user story that walks through nodes in order. Run `brief flows`: it lists the paths the scanner could follow from a button or a way in, and `seed <number>` adds one with its code anchors filled in.',
       scale: 'Add 2-6 scale points. Each has an area, what the code does now, and what would need to change. See references/scaling.md.',
       routes: scan.files.flatMap((f) => f.routes.map((r) => `${r.method} ${r.path}  (${f.path})`)).slice(0, 40),
     },

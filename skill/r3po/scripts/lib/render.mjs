@@ -22,25 +22,30 @@ function hiddenReason(rel) {
   return null;
 }
 
+// How many lines to keep after a line the map points at. A handler or a flow step is read downwards, so it gets more than a citation does.
+const HANDLER = 24, STEP = 18, CALLED = 14;
+
 function collectPlaces(p) {
   const places = new Map();
-  const add = (filePath, line, whole) => {
+  const add = (filePath, line, whole, after = 0) => {
     if (typeof filePath !== 'string' || !filePath || filePath.endsWith('/')) return;
-    const e = places.get(filePath) || { lines: new Set(), whole: false };
+    const e = places.get(filePath) || { lines: new Set(), after: new Map(), whole: false };
     if (whole) e.whole = true;
-    if (Number.isInteger(line) && line > 0) e.lines.add(line);
+    if (Number.isInteger(line) && line > 0) { e.lines.add(line); if (after > (e.after.get(line) || 0)) e.after.set(line, after); }
     places.set(filePath, e);
   };
   for (const n of p.nodes || []) {
     for (const f of n.files || []) { add(f.path, null, true); for (const s of f.symbols || []) add(f.path, s.line, false); }
-    for (const r of n.routes || []) add(r.file, r.line, false);
-    for (const a of n.actions || []) add(a.file, a.line, false);
+    for (const r of n.routes || []) { add(r.file, r.line, false, HANDLER); for (const line of Object.values(r.guards || {})) add(r.file, line, false); for (const t of r.triggers || []) add(t.path, t.line, false, CALLED); }
+    for (const a of n.actions || []) { add(a.file, a.line, false); for (const t of a.triggers || []) add(t.path, t.line, false, CALLED); }
     for (const t of n.tables || []) add(t.file, t.line, false);
+    for (const t of n.shapes || []) add(t.file, t.line, false, Math.min(30, (t.fields || []).length + 2));
   }
   const evid = (list) => { for (const e of list || []) add(e.path, e.line, false); };
   for (const pol of Object.values(p.policies || {})) if (pol && typeof pol === 'object') evid(pol.evidence);
   for (const f of p.flags || []) evid(f.evidence);
   for (const pt of p.scale?.points || []) evid(pt.evidence);
+  for (const f of p.flows || []) for (const s of f.steps || []) if (s.at) add(s.at.path, s.at.line, false, STEP);
   return places;
 }
 
@@ -68,7 +73,7 @@ export function buildSources(passport, root) {
     let spans;
     if (place.whole && lines.length <= WHOLE) spans = [{ at: 1, text: lines.join('\n') }];
     else if (focus.length) {
-      const windows = focus.map((n) => [Math.max(1, n - PAD), Math.min(lines.length, n + PAD)]);
+      const windows = focus.map((n) => [Math.max(1, n - PAD), Math.min(lines.length, n + Math.max(PAD, place.after.get(n) || 0))]);
       windows.sort((a, b) => a[0] - b[0]);
       const merged = [];
       for (const w of windows) { const last = merged.at(-1); if (last && w[0] <= last[1] + 1) last[1] = Math.max(last[1], w[1]); else merged.push([...w]); }
@@ -93,7 +98,10 @@ export function renderHtml(passport, { offline = false, docs = [], root = null }
 
 const LEVEL = { ok: 'Fine', attention: 'Worth a look', risk: 'Problem', unknown: 'Not known', na: 'Does not apply' };
 const ACCESS = { public: 'Open to anyone', 'signed-in': 'Signed-in users', role: 'Specific roles', key: 'Secret key or signature', unknown: 'Not checked' };
+const WAY = (x) => !['PAGE', 'CMD'].includes(x.method);
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n+/g, ' ');
+// text that is safe inside a Mermaid label: no quotes, brackets or statement separators
+const mm = (s, max = 60) => { const t = String(s ?? '').replace(/["`]/g, "'").replace(/[#;<>{}|[\]]/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t; };
 const code = (s) => '`' + s + '`';
 const at = (e) => code(e.path + (e.line ? ':' + e.line : ''));
 
@@ -119,11 +127,23 @@ export function buildDocs(passport) {
 
   // ---- architecture
   { const L = [`# ${r.name}: architecture`, '', 'The system is described as six layers, from what people see down to what keeps it running.', ''];
+    { // the same parts and links as the 3D map, drawn by any Markdown reader that knows Mermaid
+      const id = Object.fromEntries(p.nodes.map((n, i) => [n.id, 'n' + i])); const drawn = p.links.filter((l) => !['tests', 'configures'].includes(l.kind) && id[l.from] && id[l.to]).slice(0, 60);
+      L.push('## Map', '', '```mermaid', 'flowchart TB');
+      for (const layer of S.layers) { const ns = p.nodes.filter((n) => n.layer === layer.id); if (!ns.length) continue; L.push(`  subgraph L_${layer.id}["${mm(layer.name)}"]`); for (const n of ns) L.push(`    ${id[n.id]}["${mm(n.name)}"]`); L.push('  end'); }
+      for (const l of drawn) L.push(`  ${id[l.from]} -->|${mm(l.kind)}| ${id[l.to]}`);
+      L.push('```', ''); }
     for (const layer of S.layers) { const ns = p.nodes.filter((n) => n.layer === layer.id); L.push(`## ${layer.name}`, '', `_${layer.description}_`, ''); if (!ns.length) L.push('Nothing on this layer.', '');
       for (const n of ns) { L.push(`### ${n.name}`, '', n.summary, ''); for (const d of n.does || []) L.push(`- ${d}`); if ((n.does || []).length) L.push('');
         const out = p.links.filter((l) => l.from === n.id); if (out.length) L.push(`Depends on: ${out.map((l) => `${name(l.to)} (${l.kind}${(l.data || []).length ? ', carries ' + l.data.join(', ') : ''})`).join('; ')}.`, '');
         if ((n.paths || []).length) L.push(`Code: ${n.paths.slice(0, 5).map(code).join(', ')}`, ''); } }
-    if ((p.flows || []).length) { L.push('## How things happen', ''); for (const f of p.flows) { L.push(`### ${f.name}`, '', f.summary || '', ''); f.steps.forEach((s, i) => L.push(`${i + 1}. **${name(s.node)}**: ${s.note}`)); L.push(''); } }
+    if ((p.flows || []).length) { L.push('## How things happen', '', '_Each diagram follows its steps in order. An arrow is the move from one step to the next, with what is carried. It is not a record of which function called which._', ''); for (const f of p.flows) {
+      L.push(`### ${f.name}`, '', f.summary || '', ''); f.steps.forEach((s, i) => L.push(`${i + 1}. **${name(s.node)}**: ${s.note}${s.at ? ' ' + at(s.at) : ''}${(s.carries || []).length ? ` Carries: ${s.carries.join(', ')}.` : ''}`)); L.push('');
+      // who hands what to whom, in order
+      const who = [...new Set(f.steps.map((s) => s.node))]; const a = (nodeId) => 'p' + who.indexOf(nodeId);
+      L.push('```mermaid', 'sequenceDiagram'); for (const w of who) L.push(`  participant ${a(w)} as ${mm(name(w), 40).replace(/:/g, ' ')}`);
+      f.steps.forEach((s, i) => { if (i) L.push(`  ${a(f.steps[i - 1].node)}->>${a(s.node)}: ${i + 1}. ${mm((s.carries || []).length ? s.carries.join(', ') : s.note, 48)}`); });
+      L.push('```', ''); } }
     if (p.scale) { L.push('## How it could scale', '', p.scale.summary, ''); for (const a of S.scaleAreas) { const pts = (p.scale.points || []).filter((x) => x.area === a.id); if (!pts.length) continue; L.push(`### ${a.name}`, ''); for (const x of pts) L.push(`- **${x.title}**${x.node ? ` (${name(x.node)})` : ''}. Now: ${x.now} Next: ${x.next}${(x.evidence || []).length ? ' ' + x.evidence.slice(0, 2).map(at).join(' ') : ''}`); L.push(''); } }
     add('architecture', 'docs/ARCHITECTURE.md', 'Architecture', 'The parts, how they connect, how things happen, how it could scale', L); }
 
@@ -131,7 +151,9 @@ export function buildDocs(passport) {
   { const L = [`# ${r.name}: API reference`, '']; const groups = p.nodes.filter((n) => (n.routes || []).some((x) => x.method !== 'PAGE'));
     const callers = (n, x) => p.nodes.flatMap((m) => (m.actions || []).filter((a) => (a.triggers || []).some((t) => t.type === 'api' && t.node === n.id && t.target === `${x.method} ${x.path}`)).map((a) => `"${a.label}" in ${m.name}`));
     if (!groups.length) L.push('No routes, commands or other ways in were found in this repo.', '');
-    for (const n of groups) { L.push(`## ${n.name}`, '', n.summary, '', '| Method | Path | Who may call it | What it does | Set off by | Defined in |', '|---|---|---|---|---|---|'); for (const x of n.routes.filter((y) => y.method !== 'PAGE')) L.push(`| ${x.method} | ${code(x.path)} | ${ACCESS[x.access || 'unknown']} | ${cell(x.note || '')} | ${cell(callers(n, x).join(', '))} | ${x.file ? code(x.file) : ''} |`); L.push(''); }
+    for (const n of groups) { L.push(`## ${n.name}`, '', n.summary, '', '| Method | Path | Who may call it | Takes | What it does | Set off by | Defined in |', '|---|---|---|---|---|---|---|'); for (const x of n.routes.filter((y) => y.method !== 'PAGE')) L.push(`| ${x.method} | ${code(x.path)} | ${ACCESS[x.access || 'unknown']} | ${x.takes ? code(x.takes) : ''} | ${cell(x.note || '')} | ${cell(callers(n, x).join(', '))} | ${x.file ? at({ path: x.file, line: x.line }) : ''} |`); L.push(''); }
+    const read = p.nodes.flatMap((n) => (n.routes || []).filter((x) => WAY(x) && x.line));
+    if (read.length) { L.push('## Checks seen in each handler', '', 'Read from each handler\'s own lines. A number is the line where a sign of that check was seen. A dash means it was not seen there: the check can still sit in middleware, a wrapper in another file or a framework setting.', '', `| Way in | ${S.guards.map((g) => g.name).join(' | ')} |`, `|---|${S.guards.map(() => '---').join('|')}|`); for (const x of read) L.push(`| ${code(x.method + ' ' + x.path)} | ${S.guards.map((g) => x.guards?.[g.id] ?? '–').join(' | ')} |`); L.push(''); }
     const pages = p.nodes.flatMap((n) => (n.routes || []).filter((x) => x.method === 'PAGE').map((x) => ({ ...x, part: n.name })));
     if (pages.length) { L.push('## Screens', '', '| URL | Part | File |', '|---|---|---|'); for (const x of pages) L.push(`| ${code(x.path)} | ${x.part} | ${x.file ? code(x.file) : ''} |`); L.push(''); }
     const acts = p.nodes.flatMap((n) => (n.actions || []).map((a) => ({ ...a, part: n.name })));
@@ -142,6 +164,10 @@ export function buildDocs(passport) {
   { const L = [`# ${r.name}: data dictionary`, '', p.policies.pii?.answer || '', '', p.policies.pii?.detail || '', '']; const withTables = p.nodes.filter((n) => (n.tables || []).length);
     if (!withTables.length) L.push('No table or model definitions were found in the code.', '');
     for (const n of withTables) for (const t of n.tables) { L.push(`## ${t.name}`, '', `Defined in ${at({ path: t.file, line: t.line })} (${n.name}).`, '', '| Field | Type | Kind |', '|---|---|---|'); for (const f of t.fields) L.push(`| ${code(f.name)} | ${cell(f.type || '')} | ${f.personal ? 'Personal data' : f.secret ? 'Credential' : ''} |`); L.push(''); }
+    const shaped = p.nodes.filter((n) => (n.shapes || []).length);
+    if (shaped.length) { L.push('## Shapes that travel', '', 'What a request, a form or a message must look like. A table is data at rest. A shape is data on the move.', '');
+      const takers = (t) => p.nodes.flatMap((m) => [...(m.routes || []).filter((x) => x.takes === t.name).map((x) => code(x.method + ' ' + x.path)), ...(m.actions || []).filter((x) => x.takes === t.name).map((x) => `"${x.label}" in ${m.name}`)]);
+      for (const n of shaped) for (const t of n.shapes) { const by = takers(t); L.push(`### ${t.name}`, '', `Declared in ${at({ path: t.file, line: t.line })} (${n.name})${t.lib ? `, with ${t.lib}` : ''}.${by.length ? ` Taken by ${by.join(', ')}.` : ''}`, '', '| Field | Type | Kind |', '|---|---|---|'); for (const f of t.fields) L.push(`| ${code(f.name)} | ${cell(f.type || '')} | ${f.personal ? 'Personal data' : f.secret ? 'Credential' : ''} |`); L.push(''); } }
     const moves = p.links.filter((l) => (l.data || []).length);
     if (moves.length) { L.push('## Where personal data travels', '', '| From | To | What | How |', '|---|---|---|---|'); for (const l of moves) L.push(`| ${name(l.from)} | ${name(l.to)} | ${l.data.join(', ')} | ${cell(l.label || l.kind)} |`); L.push(''); }
     const ext = p.nodes.filter((n) => n.layer === 'external'); if (ext.length) { L.push('## Outside services', ''); for (const n of ext) L.push(`- **${n.name}**: ${n.summary}${(n.data || []).length ? ` Receives: ${n.data.join(', ')}.` : ''}`); L.push(''); }

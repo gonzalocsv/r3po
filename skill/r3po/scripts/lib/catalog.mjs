@@ -2,7 +2,7 @@
 // The scanner is deterministic: the same repo always produces the same scan.
 
 export const STANDARD = {
-  version: '0.1',
+  version: '0.2',
   layers: [
     { id: 'experience', name: 'Experience', description: 'What people see and touch: pages, screens, components, client-side state.' },
     { id: 'interface', name: 'Interface', description: 'Where requests enter: API routes, server actions, webhooks, CLI commands, middleware.' },
@@ -16,6 +16,15 @@ export const STANDARD = {
   linkKinds: ['calls', 'renders', 'reads', 'writes', 'reads-writes', 'sends', 'authenticates', 'triggers', 'configures', 'tests'],
   levels: ['ok', 'attention', 'risk', 'unknown', 'na'],
   access: ['public', 'signed-in', 'role', 'key', 'unknown'],
+  // What a handler's own lines show. The scanner records the line where it saw each one. Absent means "not seen here", not "missing".
+  guards: [
+    { id: 'session', name: 'Sign-in check', question: 'Does it find out who is calling?' },
+    { id: 'role', name: 'Role check', question: 'Does it check a role or permission?' },
+    { id: 'tenant', name: 'Tenant scope', question: 'Does it use a tenant, team or organisation key?' },
+    { id: 'input', name: 'Input check', question: 'Does it check the shape of what it was sent?' },
+    { id: 'limit', name: 'Rate limit', question: 'Does it limit how often it can be called?' },
+    { id: 'signature', name: 'Signature check', question: 'Does it verify a signature or shared secret?' },
+  ],
   scaleAreas: [
     { id: 'traffic', name: 'More people using it at once' },
     { id: 'data', name: 'More data' },
@@ -47,6 +56,9 @@ export const STANDARD = {
   ],
   stackCategories: ['language', 'framework', 'ui', 'styling', 'database', 'orm', 'auth', 'payments', 'ai', 'email', 'storage', 'analytics', 'monitoring', 'queue', 'api', 'testing', 'tooling', 'infra'],
 };
+
+// Passports written to an older version of the standard are still read. 0.2 only added fields, so a 0.1 passport is a valid 0.2 passport.
+export const OLDER_VERSIONS = ['0.1'];
 
 export const IGNORE_DIRS = new Set([
   '.git', 'node_modules', '.next', '.nuxt', '.svelte-kit', '.turbo', '.vercel', '.cache', '.parcel-cache',
@@ -220,6 +232,16 @@ export const SIGNALS = {
   crypto: /\b(bcrypt|argon2|scrypt|pbkdf2|createHash|createHmac|sha-?256|sha-?512|sha-?1\b|md5|createCipheriv|aes-?256|hashlib\.|crypto\.subtle|Fernet|encrypt\w*\(|decrypt\w*\(|timingSafeEqual)/i,
   ai: /\b(chat\.completions|responses\.create|messages\.create|generateText|streamText|generateObject|embeddings?\.create|ChatOpenAI|ChatAnthropic|GoogleGenerativeAI|generateContent|system[-_]?prompt|systemPrompt|new OpenAI\(|new Anthropic\(|createAgent|AgentExecutor|tool_choice|max_tokens|model:\s*['"`](?:gpt|claude|gemini|grok|llama|mistral|o\d)[^'"`]*)/,
   logging: /\b(console\.(?:log|error|warn|info|debug)|logger\.\w+\(|logging\.\w+\(|log\.(?:info|error|warn|debug)\(|captureException|posthog\.capture|analytics\.track)/,
+};
+
+// What to look for inside one handler: its wrapper, decorators, parameters and body. Leads, like every signal.
+export const GUARD_SIGNALS = {
+  session: /\b(getServerSession|getServerAuthSession|getSession|getCurrentUser|get_current_user|current_user|currentUser|requireAuth|require_auth|requireUser|require_user|isAuthenticated|is_authenticated|ensureAuthenticated|authenticate_\w+|login_required|jwt_required|verify_jwt\w*|verifyJwt|verifyToken|verify_token|verifyIdToken|withAuth|protectedProcedure|authedProcedure|privateProcedure|getToken|auth\.getUser|getAuth|validateRequest|validateSession|ctx\.session|ctx\.user|req\.user|request\.user|session\.user|IsAuthenticated|permission_classes|authMiddleware|HTTPBearer|OAuth2PasswordBearer|passport\.authenticate)\b|\bauth\(\)|headers(?:\(\))?(?:\.get\(\s*|\[)['"]authorization['"]/i,
+  role: /\b(isAdmin|is_admin|is_staff|is_superuser|permissions?|hasPermission|has_perm\w*|has_role|hasRole|requireRole|require_role|authorize\w*|adminProcedure|ability|IsAdminUser|rbac)\b|\bcan\(|\broles?\b(?!['"]?\s*[:=]\s*['"](?:system|user|assistant|tool|developer|function)\b)/i,
+  tenant: /\b(tenant[-_]?id|tenantId|org[-_]?id|orgId|organi[sz]ation[-_]?id|organi[sz]ationId|workspace[-_]?id|workspaceId|team[-_]?id|teamId|account[-_]?id|accountId|company[-_]?id|companyId)\b/i,
+  input: /\.safeParse(?:Async)?\(|(?<!JSON|Date|url|path|qs|querystring|Number)\.parse(?:Async)?\(|\.validate(?:Sync|Async)?\(|\bzValidator\(|\.input\(|\bValidationPipe\b|\.is_valid\(|[sS]chema\w*(?:\(\))?\.loads?\(|\bmodel_validate\w*\(|\b(?:Body|Query|Form)\(|\bcelebrate\(|\bcheckSchema\(|\bvalidationResult\(/,
+  limit: /\b(rate[-_]?limit\w*|ratelimit\w*|limiter|throttle\w*|slowapi)\b/i,
+  signature: /\b(constructEvent\w*|verifySignature|verify_signature|verifyWebhook\w*|svix|timingSafeEqual|compare_digest|createHmac|hmac\.new|webhook[-_]?secret|webhookSecret)\b|x-hub-signature|stripe-signature/i,
 };
 
 export const AI_COAUTHOR = /(co-authored-by:[^\n]*(claude|copilot|cursor|codex|gemini|devin|aider|windsurf|openai|anthropic|jules|amp|antigravity)|generated with \[?claude code|🤖 generated with)/i;
