@@ -32,7 +32,7 @@ There is one panel. Opening a part replaces what the panel shows and adds a way 
 | Review | Checks | The thirteen policy questions |
 | | Scaling | What the code does today and what would have to change to grow |
 | | Flags | Specific things worth knowing |
-| | Ask a question | Free-form question answered from the passport |
+| | Ask a question | Copies a prompt about the whole repo, or one part, for you to paste into an agent |
 
 ## The stack
 

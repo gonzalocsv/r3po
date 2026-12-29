@@ -69,4 +69,4 @@ The checks use the same words on every map. Fine, worth a look, problem, not kno
 
 Scaling is what the code does today, and what would have to change. It is not a measurement.
 
-"Ask a question" copies your question together with this passport, so you can paste it into an agent. It does not go and read the live code. If the page is open somewhere that can answer on the spot, the answer still comes from the passport, and it says so.
+"Ask a question" does not answer anything itself. You pick the whole repo or one part, write the question, and copy a prompt. Paste that into whichever coding agent you use. Open a part and choose "Ask about this" to start with that part already selected.

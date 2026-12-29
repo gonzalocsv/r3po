@@ -158,7 +158,8 @@ pre.cmd i { color: #9aa3ae; font-style: normal; }
 .btn { display: inline-flex; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--rule-2); font-weight: 600; font-size: 14px; }
 .btn:hover { border-color: var(--ink); } .btn.solid { background: var(--ink); color: #fff; border-color: var(--ink); } .btn[disabled] { opacity: .45; cursor: default; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-textarea { width: 100%; min-height: 96px; resize: vertical; padding: 12px 14px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--sheet); }
+textarea, select.scope { width: 100%; padding: 12px 14px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--sheet); }
+textarea { min-height: 96px; resize: vertical; } select.scope { appearance: none; }
 #answer { white-space: pre-wrap; padding: 14px 16px; border-radius: 10px; background: var(--wash); display: none; }
 ol.steps { display: flex; flex-direction: column; counter-reset: s; }
 ol.steps li { counter-increment: s; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; padding: 10px 0; border-top: 1px solid var(--rule); cursor: pointer; }
@@ -253,7 +254,7 @@ const POLICY_TAG = { pii: ['pii'], sensitive: ['sensitive'], auth: ['auth', 'pub
 const policyNodes = (id) => { const v = P.policies[id] || {}; if (v.nodes?.length) return v.nodes.filter((x) => N[x]); const tags = POLICY_TAG[id] || []; const t = nodes.filter((n) => (n.tags || []).some((x) => tags.includes(x))).map((n) => n.id); if (t.length) return t; return [...new Set((v.evidence || []).map((e) => partOfPath(e.path)?.id).filter(Boolean))]; };
 
 // ---- state
-const ui = { doc: null, view: 'overview', part: null, open: !small() || true, wide: false, lens: 'layer', focus: null, trace: null, tour: null, file: null, hover: null };
+const ui = { doc: null, view: 'overview', part: null, open: !small() || true, wide: false, lens: 'layer', focus: null, trace: null, tour: null, file: null, hover: null, askAbout: '' };
 const scene3d = {};
 const LENSES = [['layer', 'Layer'], ['data', 'Personal data'], ['tenancy', 'Tenancy'], ['ai', 'AI'], ['flags', 'Flags']];
 const unscoped = () => { const m = P.policies.tenancy?.model; return m === 'multi-tenant' ? TONE.risk : !m || m === 'unknown' ? TONE.attention : TONE.info; };
@@ -434,20 +435,30 @@ const VIEWS = {
       [['risk', 'Problems'], ['attention', 'Worth a look'], ['info', 'Good to know']].map(([s, name]) => by(s).length ? sec(name, by(s).length, list(by(s).map(flagRow))) : null), !f.length && h('p', { class: 'note' }, 'Nothing was flagged.')];
   } },
   ask: { name: 'Ask a question', group: 'Review', render() {
-    const ta = h('textarea', { id: 'ask-q', placeholder: 'Where would I add a new API route?', 'aria-label': 'Your question' }); const ans = h('div', { id: 'answer' }); const note = h('p', { class: 'small' }, 'Copies your question together with this repo’s passport, ready to paste into Claude, Cursor, Codex or any agent.');
-    const prompt = () => { const slim = { ...P, nodes: nodes.map(({ files, ...n }) => ({ ...n, files: (files || []).slice(0, 6).map((f) => f.path) })) }; return `You are helping someone get oriented in the "${P.repo.name}" repository. Answer from the R3po passport below. Name the parts and file paths that matter. If the passport does not contain the answer, say so.\n\nPASSPORT:\n${JSON.stringify(slim)}\n\nQUESTION: ${ta.value.trim() || 'Give me a five-minute introduction to this repo.'}`; };
-    const copy = h('button', { type: 'button', class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(prompt()); note.textContent = 'Copied. Paste it into your agent.'; } catch { ans.style.display = 'block'; ans.textContent = prompt(); note.textContent = 'Copying is blocked here. Select the text above instead.'; } } }, 'Copy as a prompt');
-    const askBtn = h('button', { type: 'button', class: 'btn solid', hidden: true }, 'Ask');
-    if (window.claude && typeof window.claude.use === 'function') window.claude.use('sample').then((sample) => { if (!sample) return; askBtn.hidden = false; note.textContent = 'Answers come from the passport, not from the live code.';
-      askBtn.addEventListener('click', async () => { askBtn.disabled = true; ans.style.display = 'block'; ans.textContent = 'Thinking…'; try { const r = await sample(prompt() + '\n\nAnswer in under 180 words, plain text, no markdown.', { cache: false, onText: ({ text }) => { ans.textContent = text; } }); ans.textContent = r.text; } catch (e) { ans.textContent = e && e.code === 'rate_limited' ? 'Too many questions right now. Try again in a minute.' : 'No answer could be fetched here. Use “Copy as a prompt” instead.'; if (e && e.code === 'not_granted') askBtn.hidden = true; } askBtn.disabled = false; }); }).catch(() => {});
-    return [h('div', {}, h('h2', {}, 'Ask a question')), ta, h('div', { class: 'acts' }, askBtn, copy), ans, note];
+    const sel = h('select', { class: 'scope', 'aria-label': 'What this question is about' }, h('option', { value: '' }, 'The whole repo'), LAYERS.map((l) => { const ns = nodes.filter((n) => n.layer === l.id); return ns.length ? h('optgroup', { label: l.name }, ns.map((n) => h('option', { value: n.id }, n.name))) : null; }));
+    if (ui.askAbout && N[ui.askAbout]) sel.value = ui.askAbout;
+    sel.addEventListener('change', () => { ui.askAbout = sel.value; });
+    const ta = h('textarea', { id: 'ask-q', placeholder: 'Where would I add a new API route?', 'aria-label': 'Your question' });
+    const ans = h('div', { id: 'answer' }); const note = h('p', { class: 'small' }, 'Copies a prompt. Paste it into Cursor, Claude, Codex, or whichever agent you use. This page does not send it anywhere.');
+    const prompt = () => {
+      const q = ta.value.trim() || 'Explain this, and name the files I should open.';
+      const n = sel.value && N[sel.value];
+      if (!n) {
+        const slim = { name: P.repo.name, oneLiner: P.repo.oneLiner, purpose: P.repo.purpose, policies: P.policies, flags: P.flags, nodes: nodes.map(({ files, ...node }) => ({ id: node.id, name: node.name, layer: node.layer, kind: node.kind, summary: node.summary, does: node.does, paths: node.paths, files: (files || []).slice(0, 8).map((f) => f.path) })) };
+        return `This is a map of the "${P.repo.name}" repository, not the source. Answer the question from the map. When the answer depends on code, open the files named below in the repo. If the map does not say, say so.\n\nMAP:\n${JSON.stringify(slim)}\n\nQUESTION: ${q}`;
+      }
+      const brief = { name: n.name, layer: n.layer, kind: n.kind, summary: n.summary, does: n.does, paths: n.paths, files: (n.files || []).map((f) => ({ path: f.path, line: f.symbols?.[0]?.line, symbols: (f.symbols || []).map((s) => s.name) })), routes: n.routes, tables: n.tables, actions: (n.actions || []).map((a) => ({ label: a.label, does: a.does, file: a.file, line: a.line })), dependsOn: outOf(n.id).map((l) => N[l.to]?.name), usedBy: into(n.id).map((l) => N[l.from]?.name) };
+      return `This is the "${n.name}" part of the "${P.repo.name}" repository, taken from its map. Answer the question about this part. Open the files listed here in the repo before you rely on the notes. If the notes are not enough, say which file you still need.\n\nPART:\n${JSON.stringify(brief)}\n\nQUESTION: ${q}`;
+    };
+    const copy = h('button', { type: 'button', class: 'btn solid', onclick: async () => { const text = prompt(); try { await navigator.clipboard.writeText(text); ans.style.display = 'none'; note.textContent = 'Copied. Paste it into your agent.'; } catch { ans.style.display = 'block'; ans.textContent = text; note.textContent = 'Copying is blocked in this browser. Select the text above.'; } } }, 'Copy prompt');
+    return [h('div', {}, h('h2', {}, 'Ask a question'), h('p', { class: 'note', style: 'margin-top:10px' }, 'Pick the whole repo, or one part, and write the question. The button copies a prompt you can paste into a coding agent.')), sel, ta, h('div', { class: 'acts' }, copy), ans, note];
   } },
 };
 function partView(n) {
   const L = LAYERS[LIDX[n.layer]]; const o = outOf(n.id), i = into(n.id); const routes = (n.routes || []).filter((r) => r.method !== 'PAGE'), pages = (n.routes || []).filter((r) => r.method === 'PAGE');
   const mine = env.filter((e) => (e.usedBy || []).includes(n.id)); const fl = flagsOf(n.id); const tags = (n.tags || []);
   const fn = (f, y) => { const used = y.usedIn || []; return h('details', { class: 'x' }, h('summary', { class: 'row' }, h('span', { class: 'lead-in' }), h('code', { style: 'color:var(--ink);font-weight:500' }, y.name + (['function', 'handler', 'component'].includes(y.kind) ? '()' : '')), h('span', { class: 'meta' }, y.uses ? `used in ${plural(y.uses, 'place')}` : y.kind), y.summary && h('span', { class: 'sub' }, y.summary)), h('div', { class: 'more' }, h('div', {}, 'Defined at ', where(f.path, y.line)), used.length ? [h('div', {}, 'Used in'), list(used.map((u) => { const p = partOfPath(u.path); return h(p ? 'button' : 'div', { type: p ? 'button' : null, class: 'row', onclick: () => p && openPart(p.id, u.path) }, h('span', { class: 'lead-in' }), where(u.path, u.line), h('span', { class: 'meta' }, p && p.id !== n.id ? p.name : '')); }))] : h('div', {}, 'No use in another file was found.'))); };
-  return [h('div', {}, h('div', { class: 'kicker', style: `--c:${LTXT[n.layer]}` }, sw(LCOL[n.layer]), `${L.name} · ${KIND[n.kind]}`), h('h2', {}, n.name)), h('p', { class: 'lead' }, n.summary),
+  return [h('div', {}, h('div', { class: 'kicker', style: `--c:${LTXT[n.layer]}` }, sw(LCOL[n.layer]), `${L.name} · ${KIND[n.kind]}`), h('h2', {}, n.name)), h('p', { class: 'lead' }, n.summary), h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn', onclick: () => go('ask') }, 'Ask about this')),
     tags.length || (n.data || []).length ? h('dl', { class: 'facts' }, tags.length ? [h('dt', {}, 'Marked as'), h('dd', {}, tags.map((t) => TAG[t]).join(', '))] : null, (n.data || []).length ? [h('dt', {}, 'Handles'), h('dd', {}, n.data.join(', '))] : null, n.loc ? [h('dt', {}, 'Size'), h('dd', {}, `${plural(n.fileCount || (n.files || []).length, 'file')}, ${num(n.loc)} lines`)] : null) : null,
     fl.length ? sec('Flags', fl.length, list(fl.map(flagRow))) : null,
     (n.does || []).length ? sec('What it does', null, h('ul', { class: 'bul' }, n.does.map((d) => h('li', {}, d)))) : null,
@@ -477,7 +488,7 @@ function render() {
   scene3d.apply?.();
 }
 function setLens(id, quiet) { ui.lens = id; for (const b of $('lens').querySelectorAll('[data-lens]')) b.setAttribute('aria-pressed', b.dataset.lens === id); renderKey(); if (!quiet) scene3d.apply?.(); }
-function go(view, arg) { if (ui.tour && view !== 'tours') { ui.tour = null; scene3d.thread?.(); } ui.view = view; ui.doc = null; ui.part = null; ui.file = null; ui.open = true; ui.trace = null; viewArg = arg || null; ui.focus = view === 'parts' && arg ? nodes.filter((n) => n.layer === arg).map((n) => n.id) : null; setLens({ data: 'data', flags: 'flags' }[view] || (['overview', 'parts', 'start', 'buttons', 'apis'].includes(view) ? 'layer' : ui.lens), true); render(); if (small()) $('panel').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }
+function go(view, arg) { if (ui.tour && view !== 'tours') { ui.tour = null; scene3d.thread?.(); } if (view === 'ask' && ui.part && N[ui.part]) ui.askAbout = ui.part; ui.view = view; ui.doc = null; ui.part = null; ui.file = null; ui.open = true; ui.trace = null; viewArg = arg || null; ui.focus = view === 'parts' && arg ? nodes.filter((n) => n.layer === arg).map((n) => n.id) : null; setLens({ data: 'data', flags: 'flags' }[view] || (['overview', 'parts', 'start', 'buttons', 'apis'].includes(view) ? 'layer' : ui.lens), true); render(); if (small()) $('panel').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }
 function openPart(id, file, noFly) { if (!N[id]) return; if (ui.tour) { ui.tour = null; scene3d.thread?.(); } ui.part = id; ui.file = file || null; ui.open = true; ui.trace = null; ui.focus = null; render(); if (!noFly) scene3d.frame?.([id, ...outOf(id).map((l) => l.to), ...into(id).map((l) => l.from)], id); }
 function tourTo(i) { const t = ui.tour; t.i = Math.max(0, Math.min(t.flow.steps.length - 1, i)); ui.view = 'tours'; ui.part = null; ui.open = true; render(); scene3d.thread?.(); scene3d.frame?.(t.flow.steps.map((s) => s.node), t.flow.steps[t.i].node); }
 function clearSel() { if (ui.tour) return; ui.part = null; ui.trace = null; ui.focus = null; ui.file = null; render(); }
